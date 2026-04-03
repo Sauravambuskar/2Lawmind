@@ -132,9 +132,32 @@ export default function Dashboard() {
     { label: "View Expenses", icon: Image, path: "/expenses" },
   ];
 
+  const greeting = (() => {
+    const h = new Date().getHours();
+    if (h < 12) return "Good Morning";
+    if (h < 17) return "Good Afternoon";
+    return "Good Evening";
+  })();
+
+  const displayName = profile?.full_name || user?.email?.split("@")[0] || "User";
+
   return (
     <div className="space-y-6">
-      {/* Stats Cards */}
+      {/* Welcome */}
+      <div className="bg-card border border-border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">{greeting}, {displayName}!</h2>
+          <p className="text-sm text-muted-foreground mt-1">Here's an overview of your legal practice today.</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => navigate("/cases")} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
+            New Case
+          </button>
+          <button onClick={() => navigate("/clients")} className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
+            Add Client
+          </button>
+        </div>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map(stat => (
           <div key={stat.label} className={`${stat.color} rounded-xl p-5 text-secondary-foreground relative overflow-hidden`}>
