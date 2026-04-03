@@ -134,7 +134,7 @@ export default function AuthPage() {
                     <Label htmlFor="fullName" className="text-foreground text-sm font-medium">Full Name</Label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="fullName" placeholder="John Doe" value={fullName} onChange={(e) => setFullName(e.target.value)} className="pl-10 h-11 bg-muted/50 border-border/50 focus:bg-background transition-colors" required />
+                      <Input id="fullName" placeholder="John Doe" value={fullName} onChange={(e) => setFullName(e.target.value)} className="pl-10 h-11 bg-white/40 backdrop-blur-md border-white/30 focus:bg-white/60 transition-colors" required />
                     </div>
                   </div>
                 )}
