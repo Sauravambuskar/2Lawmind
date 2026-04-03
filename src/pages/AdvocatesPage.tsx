@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/TablePagination";
 
 const emptyForm = { name: "", email: "", phone: "", specialization: "", bar_number: "" };
 
@@ -57,6 +59,7 @@ export default function AdvocatesPage() {
   const openEdit = (a: any) => { setEditId(a.id); setForm({ name: a.name, email: a.email || "", phone: a.phone || "", specialization: a.specialization || "", bar_number: a.bar_number || "" }); setOpen(true); };
 
   const filtered = advocates.filter(a => a.name.toLowerCase().includes(search.toLowerCase()) || (a.email || "").toLowerCase().includes(search.toLowerCase()));
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
@@ -103,11 +106,11 @@ export default function AdvocatesPage() {
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No advocates found</td></tr>
-              ) : filtered.map((a, i) => (
+              ) : paginatedItems.map((a, i) => (
                 <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 text-sm">{i + 1}</td>
+                  <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
                   <td className="py-3 px-4 text-sm font-medium">{a.name}</td>
                   <td className="py-3 px-4 text-sm">{a.email}</td>
                   <td className="py-3 px-4 text-sm">{a.phone}</td>
@@ -124,6 +127,7 @@ export default function AdvocatesPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
     </div>
   );
