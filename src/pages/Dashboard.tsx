@@ -257,6 +257,26 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Recent Activity */}
+      {recentActivity.length > 0 && (
+        <div className="bg-card border border-border rounded-xl p-5">
+          <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+            <Clock className="w-4 h-4 text-primary" /> Recent Activity
+          </h3>
+          <div className="space-y-3">
+            {recentActivity.map((item, i) => (
+              <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-medium px-2 py-1 rounded-full bg-primary/10 text-primary">{item.type}</span>
+                  <span className="text-sm text-foreground">{item.label}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(item.time), { addSuffix: true })}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
