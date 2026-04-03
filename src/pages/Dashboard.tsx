@@ -1,12 +1,40 @@
-import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { format, startOfMonth, subMonths } from "date-fns";
+import { format, startOfMonth, subMonths, formatDistanceToNow } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const { data: profile } = useQuery({
+    queryKey: ["dashboard-profile"],
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("full_name").eq("user_id", user!.id).single();
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const { data: recentActivity = [] } = useQuery({
+    queryKey: ["dashboard-recent"],
+    queryFn: async () => {
+      const [cases, hearings, clients] = await Promise.all([
+        supabase.from("cases").select("title, created_at").order("created_at", { ascending: false }).limit(3),
+        supabase.from("hearings").select("purpose, created_at").order("created_at", { ascending: false }).limit(3),
+        supabase.from("clients").select("name, created_at").order("created_at", { ascending: false }).limit(3),
+      ]);
+      const items = [
+        ...(cases.data || []).map(c => ({ type: "Case", label: c.title, time: c.created_at })),
+        ...(hearings.data || []).map(h => ({ type: "Hearing", label: h.purpose || "Hearing", time: h.created_at })),
+        ...(clients.data || []).map(cl => ({ type: "Client", label: cl.name, time: cl.created_at })),
+      ];
+      return items.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 5);
+    },
+  });
 
   const { data: caseCounts } = useQuery({
     queryKey: ["dashboard-cases"],
@@ -104,9 +132,32 @@ export default function Dashboard() {
     { label: "View Expenses", icon: Image, path: "/expenses" },
   ];
 
+  const greeting = (() => {
+    const h = new Date().getHours();
+    if (h < 12) return "Good Morning";
+    if (h < 17) return "Good Afternoon";
+    return "Good Evening";
+  })();
+
+  const displayName = profile?.full_name || user?.email?.split("@")[0] || "User";
+
   return (
     <div className="space-y-6">
-      {/* Stats Cards */}
+      {/* Welcome */}
+      <div className="bg-card border border-border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">{greeting}, {displayName}!</h2>
+          <p className="text-sm text-muted-foreground mt-1">Here's an overview of your legal practice today.</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => navigate("/cases")} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
+            New Case
+          </button>
+          <button onClick={() => navigate("/clients")} className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
+            Add Client
+          </button>
+        </div>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map(stat => (
           <div key={stat.label} className={`${stat.color} rounded-xl p-5 text-secondary-foreground relative overflow-hidden`}>
@@ -206,6 +257,26 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Recent Activity */}
+      {recentActivity.length > 0 && (
+        <div className="bg-card border border-border rounded-xl p-5">
+          <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+            <Clock className="w-4 h-4 text-primary" /> Recent Activity
+          </h3>
+          <div className="space-y-3">
+            {recentActivity.map((item, i) => (
+              <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-medium px-2 py-1 rounded-full bg-primary/10 text-primary">{item.type}</span>
+                  <span className="text-sm text-foreground">{item.label}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(item.time), { addSuffix: true })}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
