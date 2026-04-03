@@ -107,9 +107,7 @@ export default function TagsPage() {
               </tr>
             </thead>
             <tbody>
-              {showLoader ? (
-                <tr><td colSpan={4} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">No tags found</td></tr>
               ) : paginatedItems.map((t, i) => (
                 <tr key={t.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">

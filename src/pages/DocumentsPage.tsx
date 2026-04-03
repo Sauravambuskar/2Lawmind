@@ -109,9 +109,7 @@ export default function DocumentsPage() {
               </tr>
             </thead>
             <tbody>
-              {showLoader ? (
-                <tr><td colSpan={6} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No documents found</td></tr>
               ) : paginatedItems.map((d, i) => (
                 <tr key={d.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">

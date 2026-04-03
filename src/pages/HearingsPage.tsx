@@ -145,9 +145,7 @@ export default function HearingsPage() {
               </tr>
             </thead>
             <tbody>
-              {showLoader ? (
-                <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No hearings found</td></tr>
               ) : paginatedItems.map(h => (
                 <tr key={h.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">

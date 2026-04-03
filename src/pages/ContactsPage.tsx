@@ -126,9 +126,7 @@ export default function ContactsPage() {
               </tr>
             </thead>
             <tbody>
-              {showLoader ? (
-                <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No contacts found</td></tr>
               ) : paginatedItems.map((c, i) => (
                 <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
