@@ -103,7 +103,7 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans font-bold;
     font-family: 'Clash Grotesk', sans-serif;
   }
 }
