@@ -14,6 +14,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { FileUpload } from "@/components/FileUpload";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { case_id: "", title: "", description: "", evidence_type: "", file_url: "" };
 
@@ -103,7 +104,7 @@ export default function EvidencePage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={6} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No evidence found</td></tr>
               ) : paginatedItems.map((e, i) => (

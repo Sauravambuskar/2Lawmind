@@ -15,6 +15,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { case_number: "", title: "", description: "", status: "open", case_type: "", court_name: "", client_id: "", advocate_id: "" };
 const statuses = ["all", "open", "in-progress", "closed", "won", "lost"];
@@ -150,7 +151,7 @@ export default function CasesPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No cases found</td></tr>
               ) : paginatedItems.map(c => (

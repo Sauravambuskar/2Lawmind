@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { name: "", description: "", status: "active" };
 
@@ -104,7 +105,7 @@ export default function MattersPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={5} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={5} className="py-8 text-center text-muted-foreground">No matters found</td></tr>
               ) : paginatedItems.map((m, i) => (

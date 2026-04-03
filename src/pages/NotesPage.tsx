@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { title: "", content: "", case_id: "", client_id: "" };
 
@@ -104,7 +105,7 @@ export default function NotesPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={6} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No notes found</td></tr>
               ) : paginatedItems.map((n, i) => (
