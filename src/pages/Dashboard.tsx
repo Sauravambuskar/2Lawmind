@@ -1,9 +1,9 @@
-import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock, AlertTriangle, CalendarClock } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { format, startOfMonth, subMonths, formatDistanceToNow } from "date-fns";
+import { format, startOfMonth, subMonths, formatDistanceToNow, addDays, isAfter, isBefore } from "date-fns";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Dashboard() {
