@@ -86,7 +86,7 @@ export default function AuthPage() {
     <div className="min-h-screen flex bg-background">
       {/* Left panel - branding */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden items-center justify-center p-12" style={{ backgroundImage: "url('https://st4.depositphotos.com/3163989/22632/i/450/depositphotos_226327238-stock-photo-lawyers-office-background-law-symbols.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <div className="absolute inset-0 bg-primary/60" />
+        <div className="absolute inset-0 bg-black/30" />
 
         <div className="relative z-10 text-primary-foreground max-w-md">
           <div className="flex items-center gap-3 mb-8">
@@ -134,7 +134,7 @@ export default function AuthPage() {
                     <Label htmlFor="fullName" className="text-foreground text-sm font-medium">Full Name</Label>
                     <div className="relative">
                       <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="fullName" placeholder="John Doe" value={fullName} onChange={(e) => setFullName(e.target.value)} className="pl-10 h-11 bg-muted/50 border-border/50 focus:bg-background transition-colors" required />
+                      <Input id="fullName" placeholder="John Doe" value={fullName} onChange={(e) => setFullName(e.target.value)} className="pl-10 h-11 bg-white/40 backdrop-blur-md border-white/30 focus:bg-white/60 transition-colors" required />
                     </div>
                   </div>
                 )}
@@ -143,7 +143,7 @@ export default function AuthPage() {
                   <Label htmlFor="email" className="text-foreground text-sm font-medium">Email</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input id="email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 h-11 bg-muted/50 border-border/50 focus:bg-background transition-colors" required />
+                    <Input id="email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 h-11 bg-white/40 backdrop-blur-md border-white/30 focus:bg-white/60 transition-colors" required />
                   </div>
                 </div>
 
@@ -159,7 +159,7 @@ export default function AuthPage() {
                     </div>
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input id="password" type={showPassword ? "text" : "password"} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10 pr-10 h-11 bg-muted/50 border-border/50 focus:bg-background transition-colors" required minLength={6} />
+                      <Input id="password" type={showPassword ? "text" : "password"} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10 pr-10 h-11 bg-white/40 backdrop-blur-md border-white/30 focus:bg-white/60 transition-colors" required minLength={6} />
                       <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -167,7 +167,7 @@ export default function AuthPage() {
                   </div>
                 )}
 
-                <Button type="submit" className="w-full h-11 text-sm font-medium gap-2 group" disabled={loading}>
+                <Button type="submit" className="w-full h-11 text-sm font-medium gap-2 group bg-black hover:bg-black/90 text-white" disabled={loading}>
                   {loading ? (
                     <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
                   ) : (
