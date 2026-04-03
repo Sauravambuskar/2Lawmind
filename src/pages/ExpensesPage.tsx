@@ -14,8 +14,9 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
+import { FileUpload } from "@/components/FileUpload";
 
-const emptyForm = { title: "", description: "", amount: "", category: "", case_id: "", expense_date: "" };
+const emptyForm = { title: "", description: "", amount: "", category: "", case_id: "", expense_date: "", receipt_url: "" };
 
 export default function ExpensesPage() {
   const { user } = useAuth();
