@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,12 +12,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const emptyForm = { subject: "", description: "", client_id: "", case_id: "", status: "pending" };
+
 export default function AdvicePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ subject: "", description: "", client_id: "", case_id: "", status: "pending" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: advice = [], isLoading } = useQuery({
     queryKey: ["advice"],
@@ -31,17 +34,22 @@ export default function AdvicePage() {
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title"); return data || []; } });
 
-  const addMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
       const { client_id, case_id, ...rest } = form;
-      const { error } = await supabase.from("advice").insert({ ...rest, client_id: client_id || null, case_id: case_id || null, user_id: user!.id });
-      if (error) throw error;
+      const payload = { ...rest, client_id: client_id || null, case_id: case_id || null };
+      if (editId) {
+        const { error } = await supabase.from("advice").update(payload).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("advice").insert({ ...payload, user_id: user!.id });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["advice"] });
-      setOpen(false);
-      setForm({ subject: "", description: "", client_id: "", case_id: "", status: "pending" });
-      toast.success("Advice added");
+      closeDialog();
+      toast.success(editId ? "Advice updated" : "Advice added");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -50,6 +58,9 @@ export default function AdvicePage() {
     mutationFn: async (id: string) => { const { error } = await supabase.from("advice").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["advice"] }); toast.success("Deleted"); },
   });
+
+  const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
+  const openEdit = (a: any) => { setEditId(a.id); setForm({ subject: a.subject, description: a.description || "", client_id: a.client_id || "", case_id: a.case_id || "", status: a.status }); setOpen(true); };
 
   const filtered = advice.filter(a => a.subject.toLowerCase().includes(search.toLowerCase()));
 
@@ -62,27 +73,18 @@ export default function AdvicePage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> Add Advice</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
+            <DialogTrigger asChild><Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Advice</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Add Advice</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? "Edit Advice" : "Add Advice"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2"><Label>Subject *</Label><Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
-                <div className="grid gap-2">
-                  <Label>Client</Label>
-                  <Select value={form.client_id} onValueChange={v => setForm(p => ({ ...p, client_id: v }))}><SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label>Case</Label>
-                  <Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label>Status</Label>
-                  <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["pending", "given", "completed"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
-                </div>
+                <div className="grid gap-2"><Label>Client</Label><Select value={form.client_id} onValueChange={v => setForm(p => ({ ...p, client_id: v }))}><SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
+                <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select></div>
+                <div className="grid gap-2"><Label>Status</Label><Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["pending", "given", "completed"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!form.subject || addMutation.isPending}>{addMutation.isPending ? "Adding..." : "Add Advice"}</Button>
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.subject || saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Advice"}</Button>
             </DialogContent>
           </Dialog>
         </div>
@@ -113,7 +115,10 @@ export default function AdvicePage() {
                   <td className="py-3 px-4 text-sm">{a.advice_date}</td>
                   <td className="py-3 px-4"><Badge variant={a.status === "completed" ? "default" : "secondary"}>{a.status}</Badge></td>
                   <td className="py-3 px-4 text-center">
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(a.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(a)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(a.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </div>
                   </td>
                 </tr>
               ))}

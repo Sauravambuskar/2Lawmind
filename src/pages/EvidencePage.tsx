@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +11,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const emptyForm = { case_id: "", title: "", description: "", evidence_type: "", file_url: "" };
+
 export default function EvidencePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ case_id: "", title: "", description: "", evidence_type: "", file_url: "" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: evidence = [], isLoading } = useQuery({
     queryKey: ["evidence"],
@@ -29,16 +32,20 @@ export default function EvidencePage() {
 
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
-  const addMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("evidence").insert({ ...form, user_id: user!.id });
-      if (error) throw error;
+      if (editId) {
+        const { error } = await supabase.from("evidence").update(form).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("evidence").insert({ ...form, user_id: user!.id });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["evidence"] });
-      setOpen(false);
-      setForm({ case_id: "", title: "", description: "", evidence_type: "", file_url: "" });
-      toast.success("Evidence added");
+      closeDialog();
+      toast.success(editId ? "Evidence updated" : "Evidence added");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -47,6 +54,9 @@ export default function EvidencePage() {
     mutationFn: async (id: string) => { const { error } = await supabase.from("evidence").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["evidence"] }); toast.success("Deleted"); },
   });
+
+  const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
+  const openEdit = (e: any) => { setEditId(e.id); setForm({ case_id: e.case_id, title: e.title, description: e.description || "", evidence_type: e.evidence_type || "", file_url: e.file_url || "" }); setOpen(true); };
 
   const filtered = evidence.filter(e => e.title.toLowerCase().includes(search.toLowerCase()));
 
@@ -59,21 +69,18 @@ export default function EvidencePage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> Add Evidence</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
+            <DialogTrigger asChild><Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Evidence</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Add Evidence</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? "Edit Evidence" : "Add Evidence"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <Label>Case *</Label>
-                  <Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select>
-                </div>
+                <div className="grid gap-2"><Label>Case *</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select></div>
                 <div className="grid gap-2"><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Type</Label><Input value={form.evidence_type} onChange={e => setForm(p => ({ ...p, evidence_type: e.target.value }))} placeholder="e.g. Document, Photo, Video" /></div>
                 <div className="grid gap-2"><Label>File URL</Label><Input value={form.file_url} onChange={e => setForm(p => ({ ...p, file_url: e.target.value }))} /></div>
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!form.case_id || !form.title || addMutation.isPending}>{addMutation.isPending ? "Adding..." : "Add Evidence"}</Button>
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.title || saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Evidence"}</Button>
             </DialogContent>
           </Dialog>
         </div>
@@ -102,7 +109,10 @@ export default function EvidencePage() {
                   <td className="py-3 px-4 text-sm">{e.evidence_type || "—"}</td>
                   <td className="py-3 px-4 text-sm">{e.submitted_date}</td>
                   <td className="py-3 px-4 text-center">
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(e.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(e)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(e.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </div>
                   </td>
                 </tr>
               ))}
