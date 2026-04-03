@@ -1,4 +1,5 @@
-import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock, AlertTriangle, CalendarClock } from "lucide-react";
+import { TrendingUp, CalendarClock, AlertTriangle, Clock } from "lucide-react";
+import { IconImg } from "@/components/IconImg";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,14 +142,14 @@ export default function Dashboard() {
     : [{ name: "No Data", value: 100, color: "hsl(230, 15%, 85%)" }];
 
   const quickActions = [
-    { label: "Add Client", icon: UserPlus, path: "/clients" },
-    { label: "Add Advocate", icon: Users, path: "/advocates" },
-    { label: "Add User", icon: UserPlus, path: "/staff/users" },
-    { label: "View Report", icon: FileText, path: "/invoices" },
-    { label: "View Profile", icon: Eye, path: "/clients" },
-    { label: "Create New Case", icon: Plus, path: "/cases" },
-    { label: "View Documents", icon: Phone, path: "/documents" },
-    { label: "View Expenses", icon: Image, path: "/expenses" },
+    { label: "Add Client", iconName: "client", path: "/clients" },
+    { label: "Add Advocate", iconName: "advocate", path: "/advocates" },
+    { label: "Add User", iconName: "users", path: "/staff/users" },
+    { label: "View Report", iconName: "reports", path: "/invoices" },
+    { label: "View Profile", iconName: "profile", path: "/clients" },
+    { label: "Create New Case", iconName: "cases", path: "/cases" },
+    { label: "View Documents", iconName: "document", path: "/documents" },
+    { label: "View Expenses", iconName: "expense", path: "/expenses" },
   ];
 
   const greeting = (() => {
@@ -234,7 +235,7 @@ export default function Dashboard() {
             <div className="flex items-end justify-between">
               <span className="text-4xl font-bold">{stat.value}</span>
               <div className="flex items-center gap-1 text-sm opacity-80">
-                <Users className="w-4 h-4" />
+                <IconImg name="users" className="w-4 h-4 invert" />
                 <span>{stat.users}</span>
               </div>
             </div>
@@ -251,7 +252,7 @@ export default function Dashboard() {
             className="flex items-center gap-4 bg-card border border-border rounded-xl px-5 py-4 hover:border-primary/30 hover:shadow-sm transition-all text-left"
           >
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <action.icon className="w-5 h-5 text-primary" />
+              <IconImg name={action.iconName} className="w-5 h-5" />
             </div>
             <span className="text-sm font-medium text-foreground">{action.label}</span>
           </button>
