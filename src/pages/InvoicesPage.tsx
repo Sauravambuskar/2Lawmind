@@ -13,6 +13,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
+import { DeleteConfirm } from "@/components/DeleteConfirm";
+import { exportToCSV } from "@/lib/export";
 
 const emptyForm = { invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "", status: "draft" };
 
