@@ -38,6 +38,8 @@ export default function EvidencePage() {
 
   const showLoader = useMinLoader(isLoading);
 
+  if (showLoader) return <PageLoader />;
+
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
   const saveMutation = useMutation({

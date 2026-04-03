@@ -36,6 +36,8 @@ export default function ExpenseTypesPage() {
 
   const showLoader = useMinLoader(isLoading);
 
+  if (showLoader) return <PageLoader />;
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {

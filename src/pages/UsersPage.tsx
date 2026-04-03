@@ -23,6 +23,8 @@ export default function UsersPage() {
 
   const showLoader = useMinLoader(isLoading);
 
+  if (showLoader) return <PageLoader />;
+
   const filtered = users.filter(u =>
     (u.full_name || "").toLowerCase().includes(search.toLowerCase())
   );
