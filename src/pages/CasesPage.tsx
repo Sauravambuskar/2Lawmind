@@ -73,7 +73,9 @@ export default function CasesPage() {
     setOpen(true);
   };
 
-  const filtered = cases.filter(c => c.title.toLowerCase().includes(search.toLowerCase()) || c.case_number.toLowerCase().includes(search.toLowerCase()));
+  const filtered = cases
+    .filter(c => c.title.toLowerCase().includes(search.toLowerCase()) || c.case_number.toLowerCase().includes(search.toLowerCase()))
+    .filter(c => statusFilter === "all" || c.status === statusFilter);
   const statusColors: Record<string, string> = { open: "default", "in-progress": "secondary", closed: "outline", won: "default", lost: "destructive" };
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
