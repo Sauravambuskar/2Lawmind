@@ -78,11 +78,13 @@ export default function ClientsPage() {
       <PageHeader title="Client Details" breadcrumbs={[{ label: "Home", path: "/" }, { label: "Clients" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
         <div className="flex items-center justify-end gap-3 mb-6">
+          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(c => ({ name: c.name, email: c.email || "", phone: c.phone || "", city: c.city || "", state: c.state || "", country: c.country || "" })), "clients")}>
+            <Download className="w-4 h-4 mr-2" /> Export CSV
+          </Button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
             <DialogTrigger asChild>
               <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Client</Button>
             </DialogTrigger>
