@@ -67,7 +67,10 @@ export default function AdvocatesPage() {
     <div>
       <PageHeader title="Advocates" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Advocates" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6">
+        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
+          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(a => ({ name: a.name, email: a.email || "", phone: a.phone || "", specialization: a.specialization || "", bar_number: a.bar_number || "", status: a.status })), "advocates")}>
+            <Download className="w-4 h-4 mr-2" /> Export CSV
+          </Button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
