@@ -37,6 +37,8 @@ export default function AdvicePage() {
     },
   });
 
+  const showLoader = useMinLoader(isLoading);
+
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title"); return data || []; } });
 

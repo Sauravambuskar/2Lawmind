@@ -39,6 +39,8 @@ export default function ContactsPage() {
     },
   });
 
+  const showLoader = useMinLoader(isLoading);
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {

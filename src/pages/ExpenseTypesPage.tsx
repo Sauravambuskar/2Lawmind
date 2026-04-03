@@ -34,6 +34,8 @@ export default function ExpenseTypesPage() {
     },
   });
 
+  const showLoader = useMinLoader(isLoading);
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {

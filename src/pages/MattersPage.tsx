@@ -36,6 +36,8 @@ export default function MattersPage() {
     },
   });
 
+  const showLoader = useMinLoader(isLoading);
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {

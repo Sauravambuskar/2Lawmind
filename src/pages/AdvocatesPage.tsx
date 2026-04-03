@@ -36,6 +36,8 @@ export default function AdvocatesPage() {
     },
   });
 
+  const showLoader = useMinLoader(isLoading);
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {

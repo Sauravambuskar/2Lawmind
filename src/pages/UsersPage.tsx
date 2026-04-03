@@ -21,6 +21,8 @@ export default function UsersPage() {
     },
   });
 
+  const showLoader = useMinLoader(isLoading);
+
   const filtered = users.filter(u =>
     (u.full_name || "").toLowerCase().includes(search.toLowerCase())
   );
