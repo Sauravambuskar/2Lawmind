@@ -24,9 +24,7 @@ export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) 
         <Button variant="ghost" size="icon" onClick={() => navigate("/profile")} title="Profile">
           <User className="w-5 h-5 text-muted-foreground" />
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => navigate("/profile")} title="Settings">
-          <Settings className="w-5 h-5 text-muted-foreground" />
-        </Button>
+        <ThemeToggle />
         <Button variant="ghost" size="icon" onClick={signOut} title="Sign out">
           <LogOut className="w-5 h-5 text-muted-foreground" />
         </Button>
