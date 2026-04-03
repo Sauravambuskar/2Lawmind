@@ -167,7 +167,7 @@ export default function AuthPage() {
                   </div>
                 )}
 
-                <Button type="submit" className="w-full h-11 text-sm font-medium gap-2 group" disabled={loading}>
+                <Button type="submit" className="w-full h-11 text-sm font-medium gap-2 group bg-black hover:bg-black/90 text-white" disabled={loading}>
                   {loading ? (
                     <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
                   ) : (
