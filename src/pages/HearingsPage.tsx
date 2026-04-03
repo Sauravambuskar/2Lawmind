@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, Download } from "lucide-react";
 import { format } from "date-fns";
@@ -38,6 +39,10 @@ export default function HearingsPage() {
       return data;
     },
   });
+
+  const showLoader = useMinLoader(isLoading);
+
+  if (showLoader) return <PageLoader />;
 
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
@@ -140,9 +145,7 @@ export default function HearingsPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No hearings found</td></tr>
               ) : paginatedItems.map(h => (
                 <tr key={h.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">

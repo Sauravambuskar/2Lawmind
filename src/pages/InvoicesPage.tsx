@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil, Download } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -37,6 +38,10 @@ export default function InvoicesPage() {
       return data;
     },
   });
+
+  const showLoader = useMinLoader(isLoading);
+
+  if (showLoader) return <PageLoader />;
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title"); return data || []; } });
@@ -144,9 +149,7 @@ export default function InvoicesPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No invoices found</td></tr>
               ) : paginatedItems.map(inv => (
                 <tr key={inv.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">

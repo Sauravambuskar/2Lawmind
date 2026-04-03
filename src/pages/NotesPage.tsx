@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -34,6 +35,10 @@ export default function NotesPage() {
       return data;
     },
   });
+
+  const showLoader = useMinLoader(isLoading);
+
+  if (showLoader) return <PageLoader />;
 
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title"); return data || []; } });
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
@@ -104,9 +109,7 @@ export default function NotesPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={6} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No notes found</td></tr>
               ) : paginatedItems.map((n, i) => (
                 <tr key={n.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">

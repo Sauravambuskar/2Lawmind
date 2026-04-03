@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -32,6 +33,10 @@ export default function ExpenseTypesPage() {
       return data;
     },
   });
+
+  const showLoader = useMinLoader(isLoading);
+
+  if (showLoader) return <PageLoader />;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -94,9 +99,7 @@ export default function ExpenseTypesPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={4} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : paginatedItems.length === 0 ? (
+              {paginatedItems.length === 0 ? (
                 <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">No expense types found</td></tr>
               ) : paginatedItems.map((t, i) => (
                 <tr key={t.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">

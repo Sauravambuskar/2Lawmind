@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -19,6 +20,10 @@ export default function UsersPage() {
       return data;
     },
   });
+
+  const showLoader = useMinLoader(isLoading);
+
+  if (showLoader) return <PageLoader />;
 
   const filtered = users.filter(u =>
     (u.full_name || "").toLowerCase().includes(search.toLowerCase())
@@ -45,9 +50,7 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
-                <tr><td colSpan={4} className="py-8 text-center"><PageLoader /></td></tr>
-              ) : filtered.length === 0 ? (
+              {filtered.length === 0 ? (
                 <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">No users found</td></tr>
               ) : filtered.map((user, i) => (
                 <tr key={user.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
