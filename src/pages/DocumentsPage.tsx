@@ -14,6 +14,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { FileUpload } from "@/components/FileUpload";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { title: "", description: "", document_type: "", file_url: "", case_id: "" };
 
@@ -104,7 +105,7 @@ export default function DocumentsPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={6} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No documents found</td></tr>
               ) : paginatedItems.map((d, i) => (

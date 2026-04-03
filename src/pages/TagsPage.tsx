@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { name: "", color: "#6366f1" };
 const presetColors = ["#6366f1", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#ec4899", "#8b5cf6", "#14b8a6"];
@@ -102,7 +103,7 @@ export default function TagsPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={4} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">No tags found</td></tr>
               ) : paginatedItems.map((t, i) => (

@@ -15,6 +15,7 @@ import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
 import { FileUpload } from "@/components/FileUpload";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { title: "", description: "", amount: "", category: "", case_id: "", expense_date: "", receipt_url: "" };
 
@@ -141,7 +142,7 @@ export default function ExpensesPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No expenses found</td></tr>
               ) : paginatedItems.map((e, i) => (

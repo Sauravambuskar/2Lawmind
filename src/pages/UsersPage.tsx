@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { PageLoader } from "@/components/PageLoader";
 
 export default function UsersPage() {
   const [search, setSearch] = useState("");
@@ -45,7 +46,7 @@ export default function UsersPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={4} className="py-8 text-center"><PageLoader /></td></tr>
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">No users found</td></tr>
               ) : filtered.map((user, i) => (

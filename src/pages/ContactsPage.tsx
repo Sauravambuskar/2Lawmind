@@ -16,6 +16,7 @@ import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
 import { CSVImport } from "@/components/CSVImport";
+import { PageLoader } from "@/components/PageLoader";
 
 const emptyForm = { name: "", email: "", phone: "", company: "", designation: "", contact_type: "general", notes: "" };
 const contactTypes = ["general", "client", "witness", "expert", "court", "other"];
@@ -121,7 +122,7 @@ export default function ContactsPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No contacts found</td></tr>
               ) : paginatedItems.map((c, i) => (
