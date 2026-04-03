@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Trash2, FileText } from "lucide-react";
+import { Plus, Search, Trash2, Pencil, FileText } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +11,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const emptyForm = { title: "", description: "", document_type: "", file_url: "", case_id: "" };
+
 export default function DocumentsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", document_type: "", file_url: "", case_id: "" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: documents = [], isLoading } = useQuery({
     queryKey: ["documents"],
@@ -29,16 +32,21 @@ export default function DocumentsPage() {
 
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
-  const addMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("documents").insert({ ...form, case_id: form.case_id || null, user_id: user!.id });
-      if (error) throw error;
+      const payload = { ...form, case_id: form.case_id || null };
+      if (editId) {
+        const { error } = await supabase.from("documents").update(payload).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("documents").insert({ ...payload, user_id: user!.id });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["documents"] });
-      setOpen(false);
-      setForm({ title: "", description: "", document_type: "", file_url: "", case_id: "" });
-      toast.success("Document added");
+      closeDialog();
+      toast.success(editId ? "Document updated" : "Document added");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -47,6 +55,9 @@ export default function DocumentsPage() {
     mutationFn: async (id: string) => { const { error } = await supabase.from("documents").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["documents"] }); toast.success("Deleted"); },
   });
+
+  const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
+  const openEdit = (d: any) => { setEditId(d.id); setForm({ title: d.title, description: d.description || "", document_type: d.document_type || "", file_url: d.file_url || "", case_id: d.case_id || "" }); setOpen(true); };
 
   const filtered = documents.filter(d => d.title.toLowerCase().includes(search.toLowerCase()));
 
@@ -59,10 +70,10 @@ export default function DocumentsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> Add Document</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
+            <DialogTrigger asChild><Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Document</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Add Document</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? "Edit Document" : "Add Document"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2"><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
@@ -70,7 +81,7 @@ export default function DocumentsPage() {
                 <div className="grid gap-2"><Label>File URL</Label><Input value={form.file_url} onChange={e => setForm(p => ({ ...p, file_url: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select></div>
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!form.title || addMutation.isPending}>{addMutation.isPending ? "Adding..." : "Add Document"}</Button>
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.title || saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Document"}</Button>
             </DialogContent>
           </Dialog>
         </div>
@@ -107,7 +118,10 @@ export default function DocumentsPage() {
                   <td className="py-3 px-4 text-sm">{d.document_type || "—"}</td>
                   <td className="py-3 px-4 text-sm">{new Date(d.created_at).toLocaleDateString()}</td>
                   <td className="py-3 px-4 text-center">
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(d.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(d)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(d.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </div>
                   </td>
                 </tr>
               ))}

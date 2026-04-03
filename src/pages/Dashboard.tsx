@@ -1,43 +1,109 @@
 import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar } from "recharts";
-
-const stats = [
-  { label: "Total Cases", value: 14, users: 12, color: "bg-stat-orange" },
-  { label: "Open Cases", value: 9, users: 12, color: "bg-stat-green" },
-  { label: "Closed Cases", value: 4, users: 12, color: "bg-stat-purple" },
-  { label: "Pending Cases", value: 1, users: 12, color: "bg-stat-violet" },
-];
-
-const quickActions = [
-  { label: "Add Client", icon: UserPlus },
-  { label: "Add Advocate", icon: Users },
-  { label: "Add User", icon: UserPlus },
-  { label: "View Report", icon: FileText },
-  { label: "View Profile", icon: Eye },
-  { label: "Create New Case", icon: Plus },
-  { label: "Create New Contact", icon: Phone },
-  { label: "Add Notes", icon: Image },
-];
-
-const pieData = [
-  { name: "Open", value: 64.3, color: "hsl(210, 70%, 55%)" },
-  { name: "Closed", value: 28.6, color: "hsl(30, 90%, 60%)" },
-  { name: "Pending", value: 7.1, color: "hsl(45, 90%, 55%)" },
-];
-
-const adviceData = [
-  { month: "Feb", value: 0 }, { month: "Mar", value: 0 }, { month: "Apr", value: 0 },
-  { month: "May", value: 0 }, { month: "Jun", value: 0 }, { month: "Jul", value: 0 },
-  { month: "Aug", value: 0 }, { month: "Sep", value: 0 }, { month: "Oct", value: 0 },
-  { month: "Nov", value: 0 }, { month: "Dec", value: 0 },
-];
-
-const casesData = [
-  { month: "Jan", value: 1 }, { month: "Feb", value: 0 }, { month: "Mar", value: 0 },
-  { month: "Apr", value: 0 }, { month: "May", value: 0 }, { month: "Jun", value: 0 },
-];
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import { format, startOfMonth, subMonths } from "date-fns";
 
 export default function Dashboard() {
+  const navigate = useNavigate();
+
+  const { data: caseCounts } = useQuery({
+    queryKey: ["dashboard-cases"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("cases").select("status");
+      if (error) throw error;
+      const total = data.length;
+      const open = data.filter(c => c.status === "open" || c.status === "in-progress").length;
+      const closed = data.filter(c => c.status === "closed" || c.status === "won" || c.status === "lost").length;
+      const pending = total - open - closed;
+      return { total, open, closed, pending };
+    },
+  });
+
+  const { data: clientCount = 0 } = useQuery({
+    queryKey: ["dashboard-clients"],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("clients").select("*", { count: "exact", head: true });
+      if (error) throw error;
+      return count || 0;
+    },
+  });
+
+  const { data: hearingData } = useQuery({
+    queryKey: ["dashboard-hearings"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("hearings").select("hearing_date, status");
+      if (error) throw error;
+      const today = new Date().toDateString();
+      const todayHearings = data.filter(h => new Date(h.hearing_date).toDateString() === today);
+      return { total: data.length, today: todayHearings.length };
+    },
+  });
+
+  const { data: adviceStats } = useQuery({
+    queryKey: ["dashboard-advice"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("advice").select("advice_date");
+      if (error) throw error;
+      const now = new Date();
+      const months: { month: string; value: number }[] = [];
+      for (let i = 10; i >= 0; i--) {
+        const d = subMonths(now, i);
+        const key = format(d, "yyyy-MM");
+        const label = format(d, "MMM");
+        const count = data.filter(a => a.advice_date?.startsWith(key)).length;
+        months.push({ month: label, value: count });
+      }
+      const thisMonth = data.filter(a => a.advice_date?.startsWith(format(now, "yyyy-MM"))).length;
+      return { chart: months, total: data.length, thisMonth };
+    },
+  });
+
+  const { data: casesChart } = useQuery({
+    queryKey: ["dashboard-cases-chart"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("cases").select("created_at");
+      if (error) throw error;
+      const now = new Date();
+      const months: { month: string; value: number }[] = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = subMonths(now, i);
+        const key = format(d, "yyyy-MM");
+        const label = format(d, "MMM");
+        const count = data.filter(c => c.created_at.startsWith(key)).length;
+        months.push({ month: label, value: count });
+      }
+      return months;
+    },
+  });
+
+  const stats = [
+    { label: "Total Cases", value: caseCounts?.total ?? 0, users: clientCount, color: "bg-stat-orange" },
+    { label: "Open Cases", value: caseCounts?.open ?? 0, users: clientCount, color: "bg-stat-green" },
+    { label: "Closed Cases", value: caseCounts?.closed ?? 0, users: clientCount, color: "bg-stat-purple" },
+    { label: "Pending Cases", value: caseCounts?.pending ?? 0, users: clientCount, color: "bg-stat-violet" },
+  ];
+
+  const pieData = caseCounts && caseCounts.total > 0
+    ? [
+        { name: "Open", value: Math.round((caseCounts.open / caseCounts.total) * 100), color: "hsl(210, 70%, 55%)" },
+        { name: "Closed", value: Math.round((caseCounts.closed / caseCounts.total) * 100), color: "hsl(30, 90%, 60%)" },
+        { name: "Pending", value: Math.round((caseCounts.pending / caseCounts.total) * 100), color: "hsl(45, 90%, 55%)" },
+      ]
+    : [{ name: "No Data", value: 100, color: "hsl(230, 15%, 85%)" }];
+
+  const quickActions = [
+    { label: "Add Client", icon: UserPlus, path: "/clients" },
+    { label: "Add Advocate", icon: Users, path: "/advocates" },
+    { label: "Add User", icon: UserPlus, path: "/staff/users" },
+    { label: "View Report", icon: FileText, path: "/invoices" },
+    { label: "View Profile", icon: Eye, path: "/clients" },
+    { label: "Create New Case", icon: Plus, path: "/cases" },
+    { label: "View Documents", icon: Phone, path: "/documents" },
+    { label: "View Expenses", icon: Image, path: "/expenses" },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Stats Cards */}
@@ -64,6 +130,7 @@ export default function Dashboard() {
         {quickActions.map(action => (
           <button
             key={action.label}
+            onClick={() => navigate(action.path)}
             className="flex items-center gap-4 bg-card border border-border rounded-xl px-5 py-4 hover:border-primary/30 hover:shadow-sm transition-all text-left"
           >
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -79,10 +146,12 @@ export default function Dashboard() {
         {/* Hearings */}
         <div className="bg-stat-purple rounded-xl p-5 text-secondary-foreground">
           <h3 className="text-lg font-semibold">Total Hearings</h3>
-          <p className="text-3xl font-bold mt-1">5</p>
+          <p className="text-3xl font-bold mt-1">{hearingData?.total ?? 0}</p>
           <div className="mt-4 pt-4 border-t border-secondary-foreground/20">
             <h4 className="font-semibold">Today's Hearings</h4>
-            <p className="text-sm opacity-80 mt-1">No hearing for today</p>
+            <p className="text-sm opacity-80 mt-1">
+              {hearingData?.today ? `${hearingData.today} hearing(s) today` : "No hearing for today"}
+            </p>
           </div>
         </div>
 
@@ -92,11 +161,12 @@ export default function Dashboard() {
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ value }) => `${value}%`}>
+                <Pie data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ name, value }) => `${name} ${value}%`}>
                   {pieData.map((entry, i) => (
                     <Cell key={i} fill={entry.color} />
                   ))}
                 </Pie>
+                <Tooltip />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -107,19 +177,19 @@ export default function Dashboard() {
           <div className="bg-stat-purple rounded-xl p-4 text-secondary-foreground">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-semibold">Advice Per Month</h3>
-              <span className="text-sm">0%</span>
+              <span className="text-sm">{adviceStats?.thisMonth ?? 0} this month</span>
             </div>
             <div className="h-20">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={adviceData}>
+                <LineChart data={adviceStats?.chart || []}>
                   <Line type="monotone" dataKey="value" stroke="white" strokeWidth={2} dot={{ r: 3, fill: "white" }} />
                   <XAxis dataKey="month" tick={{ fill: "white", fontSize: 10 }} axisLine={false} tickLine={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
             <div className="flex justify-between mt-2 text-sm">
-              <div><span className="font-bold">14</span> Total Advice</div>
-              <div><span className="font-bold">0</span> This Month</div>
+              <div><span className="font-bold">{adviceStats?.total ?? 0}</span> Total Advice</div>
+              <div><span className="font-bold">{adviceStats?.thisMonth ?? 0}</span> This Month</div>
             </div>
           </div>
 
@@ -127,7 +197,7 @@ export default function Dashboard() {
             <h3 className="text-sm font-semibold text-foreground mb-2">Cases Per Month ↑</h3>
             <div className="h-20">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={casesData}>
+                <BarChart data={casesChart || []}>
                   <Bar dataKey="value" fill="hsl(145, 60%, 45%)" radius={[2, 2, 0, 0]} />
                   <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                 </BarChart>

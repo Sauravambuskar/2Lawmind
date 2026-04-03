@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,12 +12,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const emptyForm = { invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "", status: "draft" };
+
 export default function InvoicesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ["invoices"],
@@ -31,26 +34,27 @@ export default function InvoicesPage() {
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title"); return data || []; } });
 
-  const addMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
       const amount = parseFloat(form.amount) || 0;
       const tax = parseFloat(form.tax) || 0;
-      const { error } = await supabase.from("invoices").insert({
-        invoice_number: form.invoice_number,
-        amount, tax, total: amount + tax,
-        client_id: form.client_id || null,
-        case_id: form.case_id || null,
-        due_date: form.due_date || null,
-        notes: form.notes,
-        user_id: user!.id,
-      });
-      if (error) throw error;
+      const payload = {
+        invoice_number: form.invoice_number, amount, tax, total: amount + tax,
+        client_id: form.client_id || null, case_id: form.case_id || null,
+        due_date: form.due_date || null, notes: form.notes, status: form.status,
+      };
+      if (editId) {
+        const { error } = await supabase.from("invoices").update(payload).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("invoices").insert({ ...payload, user_id: user!.id });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      setOpen(false);
-      setForm({ invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "" });
-      toast.success("Invoice created");
+      closeDialog();
+      toast.success(editId ? "Invoice updated" : "Invoice created");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -60,8 +64,14 @@ export default function InvoicesPage() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["invoices"] }); toast.success("Deleted"); },
   });
 
-  const filtered = invoices.filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()));
+  const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
+  const openEdit = (inv: any) => {
+    setEditId(inv.id);
+    setForm({ invoice_number: inv.invoice_number, amount: String(inv.amount), tax: String(inv.tax), client_id: inv.client_id || "", case_id: inv.case_id || "", due_date: inv.due_date || "", notes: inv.notes || "", status: inv.status });
+    setOpen(true);
+  };
 
+  const filtered = invoices.filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()));
   const statusColor = (s: string) => s === "paid" ? "default" : s === "sent" ? "secondary" : "outline";
 
   return (
@@ -73,10 +83,12 @@ export default function InvoicesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> New Invoice</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
+            <DialogTrigger asChild>
+              <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> New Invoice</Button>
+            </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Create Invoice</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? "Edit Invoice" : "Create Invoice"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2"><Label>Invoice # *</Label><Input value={form.invoice_number} onChange={e => setForm(p => ({ ...p, invoice_number: e.target.value }))} /></div>
                 <div className="grid grid-cols-2 gap-4">
@@ -86,9 +98,18 @@ export default function InvoicesPage() {
                 <div className="grid gap-2"><Label>Client</Label><Select value={form.client_id} onValueChange={v => setForm(p => ({ ...p, client_id: v }))}><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
                 <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select></div>
                 <div className="grid gap-2"><Label>Due Date</Label><Input type="date" value={form.due_date} onChange={e => setForm(p => ({ ...p, due_date: e.target.value }))} /></div>
+                <div className="grid gap-2">
+                  <Label>Status</Label>
+                  <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{["draft", "sent", "paid", "overdue", "cancelled"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
                 <div className="grid gap-2"><Label>Notes</Label><Input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></div>
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!form.invoice_number || !form.amount || addMutation.isPending}>{addMutation.isPending ? "Creating..." : "Create Invoice"}</Button>
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.invoice_number || !form.amount || saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving..." : editId ? "Update Invoice" : "Create Invoice"}
+              </Button>
             </DialogContent>
           </Dialog>
         </div>
@@ -119,7 +140,10 @@ export default function InvoicesPage() {
                   <td className="py-3 px-4 text-sm text-right font-medium">${Number(inv.total).toFixed(2)}</td>
                   <td className="py-3 px-4"><Badge variant={statusColor(inv.status) as any}>{inv.status}</Badge></td>
                   <td className="py-3 px-4 text-center">
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(inv.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(inv)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(inv.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </div>
                   </td>
                 </tr>
               ))}

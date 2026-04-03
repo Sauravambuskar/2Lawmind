@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,12 +11,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const emptyForm = { name: "", email: "", phone: "", specialization: "", bar_number: "" };
+
 export default function AdvocatesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", specialization: "", bar_number: "" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: advocates = [], isLoading } = useQuery({
     queryKey: ["advocates"],
@@ -27,27 +30,31 @@ export default function AdvocatesPage() {
     },
   });
 
-  const addMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("advocates").insert({ ...form, user_id: user!.id });
-      if (error) throw error;
+      if (editId) {
+        const { error } = await supabase.from("advocates").update(form).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("advocates").insert({ ...form, user_id: user!.id });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["advocates"] });
-      setOpen(false);
-      setForm({ name: "", email: "", phone: "", specialization: "", bar_number: "" });
-      toast.success("Advocate added");
+      closeDialog();
+      toast.success(editId ? "Advocate updated" : "Advocate added");
     },
     onError: (e) => toast.error(e.message),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("advocates").delete().eq("id", id);
-      if (error) throw error;
-    },
+    mutationFn: async (id: string) => { const { error } = await supabase.from("advocates").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["advocates"] }); toast.success("Deleted"); },
   });
+
+  const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
+  const openEdit = (a: any) => { setEditId(a.id); setForm({ name: a.name, email: a.email || "", phone: a.phone || "", specialization: a.specialization || "", bar_number: a.bar_number || "" }); setOpen(true); };
 
   const filtered = advocates.filter(a => a.name.toLowerCase().includes(search.toLowerCase()) || (a.email || "").toLowerCase().includes(search.toLowerCase()));
 
@@ -60,10 +67,12 @@ export default function AdvocatesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> Add Advocate</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
+            <DialogTrigger asChild>
+              <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Advocate</Button>
+            </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Add Advocate</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? "Edit Advocate" : "Add Advocate"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
                 {[{ key: "name", label: "Name", required: true }, { key: "email", label: "Email" }, { key: "phone", label: "Phone" }, { key: "specialization", label: "Specialization" }, { key: "bar_number", label: "Bar Number" }].map(f => (
                   <div key={f.key} className="grid gap-2">
@@ -72,8 +81,8 @@ export default function AdvocatesPage() {
                   </div>
                 ))}
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!form.name || addMutation.isPending}>
-                {addMutation.isPending ? "Adding..." : "Add Advocate"}
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.name || saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Advocate"}
               </Button>
             </DialogContent>
           </Dialog>
@@ -105,7 +114,10 @@ export default function AdvocatesPage() {
                   <td className="py-3 px-4 text-sm">{a.specialization}</td>
                   <td className="py-3 px-4"><Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge></td>
                   <td className="py-3 px-4 text-center">
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(a.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(a)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(a.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </div>
                   </td>
                 </tr>
               ))}

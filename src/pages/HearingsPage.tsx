@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -13,12 +13,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const emptyForm = { case_id: "", hearing_date: "", court_name: "", judge_name: "", purpose: "", notes: "", status: "scheduled" };
+
 export default function HearingsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ case_id: "", hearing_date: "", court_name: "", judge_name: "", purpose: "", notes: "" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: hearings = [], isLoading } = useQuery({
     queryKey: ["hearings"],
@@ -29,32 +32,38 @@ export default function HearingsPage() {
     },
   });
 
-  const { data: cases = [] } = useQuery({
-    queryKey: ["cases"],
-    queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; },
-  });
+  const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
-  const addMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("hearings").insert({ ...form, user_id: user!.id });
-      if (error) throw error;
+      const payload = { ...form };
+      if (editId) {
+        const { error } = await supabase.from("hearings").update(payload).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("hearings").insert({ ...payload, user_id: user!.id });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["hearings"] });
-      setOpen(false);
-      setForm({ case_id: "", hearing_date: "", court_name: "", judge_name: "", purpose: "", notes: "" });
-      toast.success("Hearing added");
+      closeDialog();
+      toast.success(editId ? "Hearing updated" : "Hearing added");
     },
     onError: (e) => toast.error(e.message),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("hearings").delete().eq("id", id);
-      if (error) throw error;
-    },
+    mutationFn: async (id: string) => { const { error } = await supabase.from("hearings").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["hearings"] }); toast.success("Deleted"); },
   });
+
+  const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
+  const openEdit = (h: any) => {
+    setEditId(h.id);
+    setForm({ case_id: h.case_id, hearing_date: h.hearing_date ? new Date(h.hearing_date).toISOString().slice(0, 16) : "", court_name: h.court_name || "", judge_name: h.judge_name || "", purpose: h.purpose || "", notes: h.notes || "", status: h.status });
+    setOpen(true);
+  };
 
   const filtered = hearings.filter(h => (h.purpose || "").toLowerCase().includes(search.toLowerCase()) || (h.court_name || "").toLowerCase().includes(search.toLowerCase()));
 
@@ -67,10 +76,12 @@ export default function HearingsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> Add Hearing</Button></DialogTrigger>
+          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
+            <DialogTrigger asChild>
+              <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Hearing</Button>
+            </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Schedule Hearing</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? "Edit Hearing" : "Schedule Hearing"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
                   <Label>Case *</Label>
@@ -84,9 +95,16 @@ export default function HearingsPage() {
                 <div className="grid gap-2"><Label>Judge Name</Label><Input value={form.judge_name} onChange={e => setForm(p => ({ ...p, judge_name: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Purpose</Label><Input value={form.purpose} onChange={e => setForm(p => ({ ...p, purpose: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Notes</Label><Input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></div>
+                <div className="grid gap-2">
+                  <Label>Status</Label>
+                  <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{["scheduled", "completed", "postponed", "cancelled"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!form.case_id || !form.hearing_date || addMutation.isPending}>
-                {addMutation.isPending ? "Adding..." : "Schedule Hearing"}
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.hearing_date || saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving..." : editId ? "Update" : "Schedule Hearing"}
               </Button>
             </DialogContent>
           </Dialog>
@@ -118,7 +136,10 @@ export default function HearingsPage() {
                   <td className="py-3 px-4 text-sm">{h.purpose || "—"}</td>
                   <td className="py-3 px-4"><Badge variant={h.status === "scheduled" ? "default" : "secondary"}>{h.status}</Badge></td>
                   <td className="py-3 px-4 text-center">
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(h.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(h)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(h.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </div>
                   </td>
                 </tr>
               ))}

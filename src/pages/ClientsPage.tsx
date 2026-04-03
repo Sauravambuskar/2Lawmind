@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Eye, Plus, Search, Trash2, CheckCircle } from "lucide-react";
+import { Plus, Search, Trash2, Pencil, CheckCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,12 +10,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
+const emptyForm = { name: "", email: "", phone: "", city: "", state: "", country: "" };
+const fields = [
+  { key: "name", label: "Name", required: true },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+  { key: "city", label: "City" },
+  { key: "state", label: "State" },
+  { key: "country", label: "Country" },
+];
+
 export default function ClientsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", phone: "", city: "", state: "", country: "" });
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
 
   const { data: clients = [], isLoading } = useQuery({
     queryKey: ["clients"],
@@ -26,16 +37,20 @@ export default function ClientsPage() {
     },
   });
 
-  const addMutation = useMutation({
+  const saveMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("clients").insert({ ...form, user_id: user!.id });
-      if (error) throw error;
+      if (editId) {
+        const { error } = await supabase.from("clients").update(form).eq("id", editId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("clients").insert({ ...form, user_id: user!.id });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
-      setOpen(false);
-      setForm({ name: "", email: "", phone: "", city: "", state: "", country: "" });
-      toast.success("Client added successfully");
+      closeDialog();
+      toast.success(editId ? "Client updated" : "Client added");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -45,16 +60,13 @@ export default function ClientsPage() {
       const { error } = await supabase.from("clients").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
-      toast.success("Client deleted");
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["clients"] }); toast.success("Client deleted"); },
   });
 
-  const filtered = clients.filter(c =>
-    c.name.toLowerCase().includes(search.toLowerCase()) ||
-    (c.email || "").toLowerCase().includes(search.toLowerCase())
-  );
+  const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
+  const openEdit = (client: any) => { setEditId(client.id); setForm({ name: client.name, email: client.email || "", phone: client.phone || "", city: client.city || "", state: client.state || "", country: client.country || "" }); setOpen(true); };
+
+  const filtered = clients.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || (c.email || "").toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div>
@@ -65,29 +77,22 @@ export default function ClientsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
             <DialogTrigger asChild>
-              <Button><Plus className="w-4 h-4 mr-2" /> Add Client</Button>
+              <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Client</Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Add New Client</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{editId ? "Edit Client" : "Add New Client"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
-                {[
-                  { key: "name", label: "Name", required: true },
-                  { key: "email", label: "Email" },
-                  { key: "phone", label: "Phone" },
-                  { key: "city", label: "City" },
-                  { key: "state", label: "State" },
-                  { key: "country", label: "Country" },
-                ].map(f => (
+                {fields.map(f => (
                   <div key={f.key} className="grid gap-2">
                     <Label>{f.label}{f.required && " *"}</Label>
                     <Input value={(form as any)[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} />
                   </div>
                 ))}
               </div>
-              <Button onClick={() => addMutation.mutate()} disabled={!form.name || addMutation.isPending}>
-                {addMutation.isPending ? "Adding..." : "Add Client"}
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.name || saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving..." : editId ? "Update Client" : "Add Client"}
               </Button>
             </DialogContent>
           </Dialog>
@@ -132,9 +137,10 @@ export default function ClientsPage() {
                   <td className="py-3 px-4 text-sm">{client.state}</td>
                   <td className="py-3 px-4 text-sm">{client.country}</td>
                   <td className="py-3 px-4 text-center">
-                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(client.id)}>
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
+                    <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(client)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(client.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </div>
                   </td>
                 </tr>
               ))}
