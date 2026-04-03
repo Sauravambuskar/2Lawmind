@@ -15,6 +15,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
+import { CSVImport } from "@/components/CSVImport";
 
 const emptyForm = { name: "", email: "", phone: "", company: "", designation: "", contact_type: "general", notes: "" };
 const contactTypes = ["general", "client", "witness", "expert", "court", "other"];
