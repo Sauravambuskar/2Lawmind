@@ -36,6 +36,25 @@ export default function Dashboard() {
     },
   });
 
+  const { data: upcomingHearings = [] } = useQuery({
+    queryKey: ["dashboard-upcoming-hearings"],
+    queryFn: async () => {
+      const now = new Date();
+      const soon = addDays(now, 2);
+      const { data } = await supabase.from("hearings").select("purpose, hearing_date, court_name, cases(title)").gte("hearing_date", now.toISOString()).lte("hearing_date", soon.toISOString()).order("hearing_date", { ascending: true }).limit(5);
+      return data || [];
+    },
+  });
+
+  const { data: overdueInvoices = [] } = useQuery({
+    queryKey: ["dashboard-overdue-invoices"],
+    queryFn: async () => {
+      const now = new Date().toISOString().split("T")[0];
+      const { data } = await supabase.from("invoices").select("invoice_number, total, due_date, clients(name)").lt("due_date", now).neq("status", "paid").neq("status", "cancelled").order("due_date", { ascending: true }).limit(5);
+      return data || [];
+    },
+  });
+
   const { data: caseCounts } = useQuery({
     queryKey: ["dashboard-cases"],
     queryFn: async () => {
