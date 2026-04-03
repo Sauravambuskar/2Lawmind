@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Scale, Mail, Lock, User, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
-import loaderGif from "@/assets/loader.webp";
+import gavelImg from "@/assets/gavel-loader.png";
 
 type AuthMode = "login" | "signup" | "forgot";
 
