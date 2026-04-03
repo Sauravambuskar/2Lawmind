@@ -78,7 +78,8 @@ export default function ClientsPage() {
     <div>
       <PageHeader title="Client Details" breadcrumbs={[{ label: "Home", path: "/" }, { label: "Clients" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6">
+        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
+          <CSVImport table="clients" fields={["name", "email", "phone", "city", "state", "country"]} queryKey="clients" label="Import CSV" />
           <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(c => ({ name: c.name, email: c.email || "", phone: c.phone || "", city: c.city || "", state: c.state || "", country: c.country || "" })), "clients")}>
             <Download className="w-4 h-4 mr-2" /> Export CSV
           </Button>
