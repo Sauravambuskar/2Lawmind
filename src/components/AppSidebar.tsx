@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronDown, ChevronRight, X } from "lucide-react";
-import { IconImg } from "@/components/IconImg";
-import advocateIcon from "@/assets/icons/advocate.png";
+import {
+  Home, Users, UserCheck, MessageSquare, Briefcase, Calendar,
+  FileText, Receipt, File, DollarSign, ChevronDown, ChevronRight,
+  Scale, Phone, StickyNote, Settings, Layers, Tag, ListChecks,
+  BarChart3, User, X
+} from "lucide-react";
 
 const navSections = [
   {
     title: "Home",
     items: [
-      { label: "Dashboard", iconName: "dashboard", path: "/" },
+      { label: "Dashboard", icon: Home, path: "/" },
       {
-        label: "Staff Management", iconName: "users", path: "/staff",
+        label: "Staff Management", icon: Users, path: "/staff",
         children: [{ label: "Users", path: "/staff/users" }],
       },
     ],
@@ -18,32 +21,32 @@ const navSections = [
   {
     title: "Business Management",
     items: [
-      { label: "Client", iconName: "client", path: "/clients" },
-      { label: "Advocate", iconName: "advocate", path: "/advocates" },
-      { label: "Advice", iconName: "advice", path: "/advice" },
-      { label: "Cases", iconName: "cases", path: "/cases" },
-      { label: "Hearing", iconName: "hearing", path: "/hearings" },
-      { label: "Evidence", iconName: "evidence", path: "/evidence" },
-      { label: "Invoice", iconName: "invoice", path: "/invoices" },
-      { label: "Document", iconName: "document", path: "/documents" },
-      { label: "Expense", iconName: "expense", path: "/expenses" },
-      { label: "Contacts", iconName: "contacts", path: "/contacts" },
-      { label: "Notes", iconName: "notes", path: "/notes" },
+      { label: "Client", icon: UserCheck, path: "/clients" },
+      { label: "Advocate", icon: Scale, path: "/advocates" },
+      { label: "Advice", icon: MessageSquare, path: "/advice" },
+      { label: "Cases", icon: Briefcase, path: "/cases" },
+      { label: "Hearing", icon: Calendar, path: "/hearings" },
+      { label: "Evidence", icon: FileText, path: "/evidence" },
+      { label: "Invoice", icon: Receipt, path: "/invoices" },
+      { label: "Document", icon: File, path: "/documents" },
+      { label: "Expense", icon: DollarSign, path: "/expenses" },
+      { label: "Contacts", icon: Phone, path: "/contacts" },
+      { label: "Notes", icon: StickyNote, path: "/notes" },
     ],
   },
   {
     title: "System Setup",
     items: [
       {
-        label: "Master", iconName: "settings", path: "/setup",
+        label: "Master", icon: Settings, path: "/setup",
         children: [
           { label: "Matter", path: "/setup/matters" },
           { label: "Tag", path: "/setup/tags" },
           { label: "Expense Type", path: "/setup/expense-types" },
         ],
       },
-      { label: "Reports", iconName: "reports", path: "/setup/reports" },
-      { label: "Profile", iconName: "profile", path: "/profile" },
+      { label: "Reports", icon: BarChart3, path: "/setup/reports" },
+      { label: "Profile", icon: User, path: "/profile" },
     ],
   },
 ];
@@ -72,13 +75,14 @@ export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobile
     if (isMobile && onMobileClose) onMobileClose();
   };
 
+  // On mobile, show as a slide-over drawer
   if (isMobile) {
     return (
       <aside className={`fixed left-0 top-0 h-full bg-sidebar border-r border-sidebar-border z-50 w-64 flex flex-col transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <img src={advocateIcon} alt="LegalCase" className="w-5 h-5 invert" />
+              <Scale className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="font-bold text-sidebar-foreground text-sm">LegalCase</span>
           </div>
@@ -103,7 +107,7 @@ export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobile
                           isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
                         }`}
                       >
-                        <IconImg name={item.iconName} className="w-4 h-4 shrink-0" />
+                        <item.icon className="w-4 h-4 shrink-0" />
                         <span className="flex-1 text-left">{item.label}</span>
                         {expandedItems.includes(item.label) ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                       </button>
@@ -125,7 +129,7 @@ export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobile
                       className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-accent ${
                         isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
                       }`}>
-                      <IconImg name={item.iconName} className="w-4 h-4 shrink-0" /><span>{item.label}</span>
+                      <item.icon className="w-4 h-4 shrink-0" /><span>{item.label}</span>
                     </Link>
                   )}
                 </div>
@@ -141,7 +145,7 @@ export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobile
     <aside className={`fixed left-0 top-0 h-full bg-sidebar border-r border-sidebar-border z-40 transition-all duration-300 ${collapsed ? "w-16" : "w-56"} flex flex-col`}>
       <div className="flex items-center gap-2 p-4 border-b border-sidebar-border">
         <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-          <img src={advocateIcon} alt="LegalCase" className="w-5 h-5 invert" />
+          <Scale className="w-5 h-5 text-primary-foreground" />
         </div>
         {!collapsed && <span className="font-bold text-sidebar-foreground text-sm">LegalCase</span>}
       </div>
@@ -164,7 +168,7 @@ export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobile
                         isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
                       }`}
                     >
-                      <IconImg name={item.iconName} className="w-4 h-4 shrink-0" />
+                      <item.icon className="w-4 h-4 shrink-0" />
                       {!collapsed && (
                         <>
                           <span className="flex-1 text-left">{item.label}</span>
@@ -190,7 +194,7 @@ export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobile
                     className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-accent ${
                       isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
                     }`}>
-                    <IconImg name={item.iconName} className="w-4 h-4 shrink-0" />
+                    <item.icon className="w-4 h-4 shrink-0" />
                     {!collapsed && <span>{item.label}</span>}
                   </Link>
                 )}
