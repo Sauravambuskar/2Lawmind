@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/TablePagination";
 
 const emptyForm = { title: "", description: "", amount: "", category: "", case_id: "", expense_date: "" };
 
@@ -70,6 +72,7 @@ export default function ExpensesPage() {
 
   const filtered = expenses.filter(e => e.title.toLowerCase().includes(search.toLowerCase()));
   const totalExpenses = filtered.reduce((sum, e) => sum + Number(e.amount), 0);
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
@@ -132,11 +135,11 @@ export default function ExpensesPage() {
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No expenses found</td></tr>
-              ) : filtered.map((e, i) => (
+              ) : paginatedItems.map((e, i) => (
                 <tr key={e.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 text-sm">{i + 1}</td>
+                  <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
                   <td className="py-3 px-4 text-sm font-medium">{e.title}</td>
                   <td className="py-3 px-4 text-sm">{(e as any).cases?.case_number || "—"}</td>
                   <td className="py-3 px-4 text-sm">{e.category || "—"}</td>
@@ -153,6 +156,7 @@ export default function ExpensesPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
     </div>
   );

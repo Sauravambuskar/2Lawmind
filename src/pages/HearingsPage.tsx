@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/TablePagination";
 
 const emptyForm = { case_id: "", hearing_date: "", court_name: "", judge_name: "", purpose: "", notes: "", status: "scheduled" };
 
@@ -66,6 +68,7 @@ export default function HearingsPage() {
   };
 
   const filtered = hearings.filter(h => (h.purpose || "").toLowerCase().includes(search.toLowerCase()) || (h.court_name || "").toLowerCase().includes(search.toLowerCase()));
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
@@ -125,9 +128,9 @@ export default function HearingsPage() {
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No hearings found</td></tr>
-              ) : filtered.map(h => (
+              ) : paginatedItems.map(h => (
                 <tr key={h.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
                   <td className="py-3 px-4 text-sm font-medium">{(h as any).cases?.case_number || "—"}</td>
                   <td className="py-3 px-4 text-sm">{format(new Date(h.hearing_date), "PPp")}</td>
@@ -146,6 +149,7 @@ export default function HearingsPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
     </div>
   );

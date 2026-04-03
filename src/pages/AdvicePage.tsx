@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/TablePagination";
 
 const emptyForm = { subject: "", description: "", client_id: "", case_id: "", status: "pending" };
 
@@ -63,6 +65,7 @@ export default function AdvicePage() {
   const openEdit = (a: any) => { setEditId(a.id); setForm({ subject: a.subject, description: a.description || "", client_id: a.client_id || "", case_id: a.case_id || "", status: a.status }); setOpen(true); };
 
   const filtered = advice.filter(a => a.subject.toLowerCase().includes(search.toLowerCase()));
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
@@ -104,11 +107,11 @@ export default function AdvicePage() {
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No advice found</td></tr>
-              ) : filtered.map((a, i) => (
+              ) : paginatedItems.map((a, i) => (
                 <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 text-sm">{i + 1}</td>
+                  <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
                   <td className="py-3 px-4 text-sm font-medium">{a.subject}</td>
                   <td className="py-3 px-4 text-sm">{(a as any).clients?.name || "—"}</td>
                   <td className="py-3 px-4 text-sm">{(a as any).cases?.title || "—"}</td>
@@ -125,6 +128,7 @@ export default function AdvicePage() {
             </tbody>
           </table>
         </div>
+        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
     </div>
   );

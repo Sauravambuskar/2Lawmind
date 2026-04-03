@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/TablePagination";
 
 const emptyForm = { invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "", status: "draft" };
 
@@ -73,6 +75,7 @@ export default function InvoicesPage() {
 
   const filtered = invoices.filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()));
   const statusColor = (s: string) => s === "paid" ? "default" : s === "sent" ? "secondary" : "outline";
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
@@ -129,9 +132,9 @@ export default function InvoicesPage() {
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No invoices found</td></tr>
-              ) : filtered.map(inv => (
+              ) : paginatedItems.map(inv => (
                 <tr key={inv.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
                   <td className="py-3 px-4 text-sm font-mono">{inv.invoice_number}</td>
                   <td className="py-3 px-4 text-sm">{(inv as any).clients?.name || "—"}</td>
@@ -150,6 +153,7 @@ export default function InvoicesPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
     </div>
   );
