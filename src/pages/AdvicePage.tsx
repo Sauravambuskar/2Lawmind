@@ -1,0 +1,126 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus, Search, Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+
+export default function AdvicePage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ subject: "", description: "", client_id: "", case_id: "", status: "pending" });
+
+  const { data: advice = [], isLoading } = useQuery({
+    queryKey: ["advice"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("advice").select("*, clients(name), cases(title)").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
+  const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title"); return data || []; } });
+
+  const addMutation = useMutation({
+    mutationFn: async () => {
+      const { client_id, case_id, ...rest } = form;
+      const { error } = await supabase.from("advice").insert({ ...rest, client_id: client_id || null, case_id: case_id || null, user_id: user!.id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["advice"] });
+      setOpen(false);
+      setForm({ subject: "", description: "", client_id: "", case_id: "", status: "pending" });
+      toast.success("Advice added");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.from("advice").delete().eq("id", id); if (error) throw error; },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["advice"] }); toast.success("Deleted"); },
+  });
+
+  const filtered = advice.filter(a => a.subject.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div>
+      <PageHeader title="Advice" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Advice" }]} />
+      <div className="bg-card border border-border rounded-xl p-6">
+        <div className="flex items-center justify-end gap-3 mb-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> Add Advice</Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Add Advice</DialogTitle></DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2"><Label>Subject *</Label><Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} /></div>
+                <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
+                <div className="grid gap-2">
+                  <Label>Client</Label>
+                  <Select value={form.client_id} onValueChange={v => setForm(p => ({ ...p, client_id: v }))}><SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Case</Label>
+                  <Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Status</Label>
+                  <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["pending", "given", "completed"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+                </div>
+              </div>
+              <Button onClick={() => addMutation.mutate()} disabled={!form.subject || addMutation.isPending}>{addMutation.isPending ? "Adding..." : "Add Advice"}</Button>
+            </DialogContent>
+          </Dialog>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">#</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Subject</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Client</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Case</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Date</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Status</th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No advice found</td></tr>
+              ) : filtered.map((a, i) => (
+                <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                  <td className="py-3 px-4 text-sm">{i + 1}</td>
+                  <td className="py-3 px-4 text-sm font-medium">{a.subject}</td>
+                  <td className="py-3 px-4 text-sm">{(a as any).clients?.name || "—"}</td>
+                  <td className="py-3 px-4 text-sm">{(a as any).cases?.title || "—"}</td>
+                  <td className="py-3 px-4 text-sm">{a.advice_date}</td>
+                  <td className="py-3 px-4"><Badge variant={a.status === "completed" ? "default" : "secondary"}>{a.status}</Badge></td>
+                  <td className="py-3 px-4 text-center">
+                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(a.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

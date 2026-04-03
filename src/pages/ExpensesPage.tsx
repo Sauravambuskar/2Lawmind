@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus, Search, Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+
+export default function ExpensesPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ title: "", description: "", amount: "", category: "", case_id: "", expense_date: "" });
+
+  const { data: expenses = [], isLoading } = useQuery({
+    queryKey: ["expenses"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("expenses").select("*, cases(title, case_number)").order("expense_date", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
+
+  const addMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("expenses").insert({
+        title: form.title,
+        description: form.description,
+        amount: parseFloat(form.amount) || 0,
+        category: form.category,
+        case_id: form.case_id || null,
+        expense_date: form.expense_date || new Date().toISOString().split("T")[0],
+        user_id: user!.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      setOpen(false);
+      setForm({ title: "", description: "", amount: "", category: "", case_id: "", expense_date: "" });
+      toast.success("Expense added");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.from("expenses").delete().eq("id", id); if (error) throw error; },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["expenses"] }); toast.success("Deleted"); },
+  });
+
+  const filtered = expenses.filter(e => e.title.toLowerCase().includes(search.toLowerCase()));
+  const totalExpenses = filtered.reduce((sum, e) => sum + Number(e.amount), 0);
+
+  return (
+    <div>
+      <PageHeader title="Expenses" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Expenses" }]} />
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="bg-card border border-border rounded-xl p-5">
+          <p className="text-sm text-muted-foreground">Total Expenses</p>
+          <p className="text-2xl font-bold text-foreground">${totalExpenses.toFixed(2)}</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-5">
+          <p className="text-sm text-muted-foreground">Total Records</p>
+          <p className="text-2xl font-bold text-foreground">{filtered.length}</p>
+        </div>
+        <div className="bg-card border border-border rounded-xl p-5">
+          <p className="text-sm text-muted-foreground">Average</p>
+          <p className="text-2xl font-bold text-foreground">${filtered.length ? (totalExpenses / filtered.length).toFixed(2) : "0.00"}</p>
+        </div>
+      </div>
+      <div className="bg-card border border-border rounded-xl p-6">
+        <div className="flex items-center justify-end gap-3 mb-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> Add Expense</Button></DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Add Expense</DialogTitle></DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2"><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
+                <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2"><Label>Amount *</Label><Input type="number" value={form.amount} onChange={e => setForm(p => ({ ...p, amount: e.target.value }))} /></div>
+                  <div className="grid gap-2"><Label>Date</Label><Input type="date" value={form.expense_date} onChange={e => setForm(p => ({ ...p, expense_date: e.target.value }))} /></div>
+                </div>
+                <div className="grid gap-2"><Label>Category</Label><Input value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))} placeholder="e.g. Travel, Filing, Legal" /></div>
+                <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select></div>
+              </div>
+              <Button onClick={() => addMutation.mutate()} disabled={!form.title || !form.amount || addMutation.isPending}>{addMutation.isPending ? "Adding..." : "Add Expense"}</Button>
+            </DialogContent>
+          </Dialog>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">#</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Title</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Case</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Category</th>
+                <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">Amount</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Date</th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No expenses found</td></tr>
+              ) : filtered.map((e, i) => (
+                <tr key={e.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                  <td className="py-3 px-4 text-sm">{i + 1}</td>
+                  <td className="py-3 px-4 text-sm font-medium">{e.title}</td>
+                  <td className="py-3 px-4 text-sm">{(e as any).cases?.case_number || "—"}</td>
+                  <td className="py-3 px-4 text-sm">{e.category || "—"}</td>
+                  <td className="py-3 px-4 text-sm text-right font-medium">${Number(e.amount).toFixed(2)}</td>
+                  <td className="py-3 px-4 text-sm">{e.expense_date}</td>
+                  <td className="py-3 px-4 text-center">
+                    <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(e.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
