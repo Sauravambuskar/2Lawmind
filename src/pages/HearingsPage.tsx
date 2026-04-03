@@ -71,7 +71,9 @@ export default function HearingsPage() {
     setOpen(true);
   };
 
-  const filtered = hearings.filter(h => (h.purpose || "").toLowerCase().includes(search.toLowerCase()) || (h.court_name || "").toLowerCase().includes(search.toLowerCase()));
+  const filtered = hearings
+    .filter(h => (h.purpose || "").toLowerCase().includes(search.toLowerCase()) || (h.court_name || "").toLowerCase().includes(search.toLowerCase()))
+    .filter(h => statusFilter === "all" || h.status === statusFilter);
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
