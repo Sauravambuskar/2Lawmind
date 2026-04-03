@@ -1,12 +1,40 @@
-import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { format, startOfMonth, subMonths } from "date-fns";
+import { format, startOfMonth, subMonths, formatDistanceToNow } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const { data: profile } = useQuery({
+    queryKey: ["dashboard-profile"],
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("full_name").eq("user_id", user!.id).single();
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const { data: recentActivity = [] } = useQuery({
+    queryKey: ["dashboard-recent"],
+    queryFn: async () => {
+      const [cases, hearings, clients] = await Promise.all([
+        supabase.from("cases").select("title, created_at").order("created_at", { ascending: false }).limit(3),
+        supabase.from("hearings").select("purpose, created_at").order("created_at", { ascending: false }).limit(3),
+        supabase.from("clients").select("name, created_at").order("created_at", { ascending: false }).limit(3),
+      ]);
+      const items = [
+        ...(cases.data || []).map(c => ({ type: "Case", label: c.title, time: c.created_at })),
+        ...(hearings.data || []).map(h => ({ type: "Hearing", label: h.purpose || "Hearing", time: h.created_at })),
+        ...(clients.data || []).map(cl => ({ type: "Client", label: cl.name, time: cl.created_at })),
+      ];
+      return items.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 5);
+    },
+  });
 
   const { data: caseCounts } = useQuery({
     queryKey: ["dashboard-cases"],
