@@ -86,7 +86,7 @@ export default function AuthPage() {
     <div className="min-h-screen flex bg-background">
       {/* Left panel - branding */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden items-center justify-center p-12" style={{ backgroundImage: "url('https://st4.depositphotos.com/3163989/22632/i/450/depositphotos_226327238-stock-photo-lawyers-office-background-law-symbols.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}>
-        <div className="absolute inset-0 bg-primary/60" />
+        <div className="absolute inset-0 bg-black/30" />
 
         <div className="relative z-10 text-primary-foreground max-w-md">
           <div className="flex items-center gap-3 mb-8">
