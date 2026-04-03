@@ -9,8 +9,8 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
-          <img src={gavelImg} alt="Loading" className="w-20 h-20 object-contain animate-bounce" />
-          <p className="text-muted-foreground text-sm">Loading...</p>
+          <img src={gavelImg} alt="Loading" className="w-36 h-36 object-contain animate-bounce" />
+          <p className="text-muted-foreground text-lg">Loading...</p>
         </div>
       </div>
     );
