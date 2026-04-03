@@ -118,7 +118,7 @@ export default function ExpensesPage() {
                 </div>
                 <div className="grid gap-2"><Label>Category</Label><Input value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))} placeholder="e.g. Travel, Filing, Legal" /></div>
                 <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select></div>
-              </div>
+                <div className="grid gap-2"><Label>Receipt</Label><FileUpload value={form.receipt_url} onChange={url => setForm(p => ({ ...p, receipt_url: url }))} folder="receipts" /></div>
               <Button onClick={() => saveMutation.mutate()} disabled={!form.title || !form.amount || saveMutation.isPending}>
                 {saveMutation.isPending ? "Saving..." : editId ? "Update Expense" : "Add Expense"}
               </Button>
