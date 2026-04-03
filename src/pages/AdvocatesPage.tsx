@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
+import { DeleteConfirm } from "@/components/DeleteConfirm";
 
 const emptyForm = { name: "", email: "", phone: "", specialization: "", bar_number: "" };
 

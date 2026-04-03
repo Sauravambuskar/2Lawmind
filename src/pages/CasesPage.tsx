@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
+import { DeleteConfirm } from "@/components/DeleteConfirm";
 
 const emptyForm = { case_number: "", title: "", description: "", status: "open", case_type: "", court_name: "", client_id: "", advocate_id: "" };
 
