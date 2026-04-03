@@ -50,6 +50,7 @@ const App = () => (
               <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
