@@ -1,7 +1,10 @@
-import { Menu, Search, Settings, User } from "lucide-react";
+import { Menu, Settings, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 
 export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) {
+  const { signOut, user } = useAuth();
+
   return (
     <header className="h-14 border-b border-border bg-card flex items-center justify-between px-4">
       <div className="flex items-center gap-3">
@@ -14,11 +17,15 @@ export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) 
         </div>
       </div>
       <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground hidden sm:block">{user?.email}</span>
         <Button variant="ghost" size="icon">
           <User className="w-5 h-5 text-muted-foreground" />
         </Button>
         <Button variant="ghost" size="icon">
           <Settings className="w-5 h-5 text-muted-foreground" />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={signOut} title="Sign out">
+          <LogOut className="w-5 h-5 text-muted-foreground" />
         </Button>
       </div>
     </header>
