@@ -1,7 +1,8 @@
-import { Menu, Settings, User, LogOut } from "lucide-react";
+import { Menu, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { signOut, user } = useAuth();
