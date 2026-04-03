@@ -69,7 +69,7 @@ export default function ExpensesPage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (e: any) => {
     setEditId(e.id);
-    setForm({ title: e.title, description: e.description || "", amount: String(e.amount), category: e.category || "", case_id: e.case_id || "", expense_date: e.expense_date || "" });
+    setForm({ title: e.title, description: e.description || "", amount: String(e.amount), category: e.category || "", case_id: e.case_id || "", expense_date: e.expense_date || "", receipt_url: e.receipt_url || "" });
     setOpen(true);
   };
 
