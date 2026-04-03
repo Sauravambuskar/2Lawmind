@@ -68,7 +68,7 @@ export function CSVImport({ table, fields, queryKey, label = "Import CSV" }: CSV
       // Skip rows without required first field
       if (!record[fields[0]]) { failed++; continue; }
 
-      const { error } = await supabase.from(table).insert(record as any);
+      const { error } = await (supabase.from(table as any) as any).insert(record);
       if (error) failed++;
       else success++;
     }
