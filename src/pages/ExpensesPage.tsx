@@ -42,7 +42,7 @@ export default function ExpensesPage() {
       const payload = {
         title: form.title, description: form.description,
         amount: parseFloat(form.amount) || 0, category: form.category,
-        case_id: form.case_id || null,
+        case_id: form.case_id || null, receipt_url: form.receipt_url || null,
         expense_date: form.expense_date || new Date().toISOString().split("T")[0],
       };
       if (editId) {
