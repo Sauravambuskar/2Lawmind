@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Trash2, Pencil, CheckCircle } from "lucide-react";
+import { Plus, Search, Pencil, Download, CheckCircle } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
+import { DeleteConfirm } from "@/components/DeleteConfirm";
+import { exportToCSV } from "@/lib/export";
 
 const emptyForm = { name: "", email: "", phone: "", city: "", state: "", country: "" };
 const fields = [
@@ -76,6 +78,9 @@ export default function ClientsPage() {
       <PageHeader title="Client Details" breadcrumbs={[{ label: "Home", path: "/" }, { label: "Clients" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
         <div className="flex items-center justify-end gap-3 mb-6">
+          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(c => ({ name: c.name, email: c.email || "", phone: c.phone || "", city: c.city || "", state: c.state || "", country: c.country || "" })), "clients")}>
+            <Download className="w-4 h-4 mr-2" /> Export CSV
+          </Button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
@@ -142,7 +147,7 @@ export default function ClientsPage() {
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(client)}><Pencil className="w-4 h-4 text-primary" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(client.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                      <DeleteConfirm onConfirm={() => deleteMutation.mutate(client.id)} />
                     </div>
                   </td>
                 </tr>
