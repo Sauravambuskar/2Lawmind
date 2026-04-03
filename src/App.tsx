@@ -18,6 +18,12 @@ import EvidencePage from "./pages/EvidencePage";
 import InvoicesPage from "./pages/InvoicesPage";
 import DocumentsPage from "./pages/DocumentsPage";
 import ExpensesPage from "./pages/ExpensesPage";
+import ContactsPage from "./pages/ContactsPage";
+import NotesPage from "./pages/NotesPage";
+import MattersPage from "./pages/MattersPage";
+import TagsPage from "./pages/TagsPage";
+import ExpenseTypesPage from "./pages/ExpenseTypesPage";
+import ReportsPage from "./pages/ReportsPage";
 import ProfilePage from "./pages/ProfilePage";
 import AuthPage from "./pages/AuthPage";
 import NotFound from "./pages/NotFound";
@@ -52,6 +58,12 @@ const App = () => (
               <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/contacts" element={<ContactsPage />} />
+              <Route path="/notes" element={<NotesPage />} />
+              <Route path="/setup/matters" element={<MattersPage />} />
+              <Route path="/setup/tags" element={<TagsPage />} />
+              <Route path="/setup/expense-types" element={<ExpenseTypesPage />} />
+              <Route path="/setup/reports" element={<ReportsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
             </Route>
             <Route path="*" element={<NotFound />} />

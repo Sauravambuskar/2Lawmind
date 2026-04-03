@@ -3,7 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import {
   Home, Users, UserCheck, MessageSquare, Briefcase, Calendar,
   FileText, Receipt, File, DollarSign, ChevronDown, ChevronRight,
-  Scale, Menu
+  Scale, Phone, StickyNote, Settings, Layers, Tag, ListChecks,
+  BarChart3, User
 } from "lucide-react";
 
 const navSections = [
@@ -29,13 +30,30 @@ const navSections = [
       { label: "Invoice", icon: Receipt, path: "/invoices" },
       { label: "Document", icon: File, path: "/documents" },
       { label: "Expense", icon: DollarSign, path: "/expenses" },
+      { label: "Contacts", icon: Phone, path: "/contacts" },
+      { label: "Notes", icon: StickyNote, path: "/notes" },
+    ],
+  },
+  {
+    title: "System Setup",
+    items: [
+      {
+        label: "Master", icon: Settings, path: "/setup",
+        children: [
+          { label: "Matter", path: "/setup/matters" },
+          { label: "Tag", path: "/setup/tags" },
+          { label: "Expense Type", path: "/setup/expense-types" },
+        ],
+      },
+      { label: "Reports", icon: BarChart3, path: "/setup/reports" },
+      { label: "Profile", icon: User, path: "/profile" },
     ],
   },
 ];
 
 export function AppSidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const location = useLocation();
-  const [expandedItems, setExpandedItems] = useState<string[]>(["Staff Management"]);
+  const [expandedItems, setExpandedItems] = useState<string[]>(["Staff Management", "Master"]);
 
   const toggleExpand = (label: string) => {
     setExpandedItems(prev =>
