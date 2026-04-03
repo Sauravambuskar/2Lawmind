@@ -177,6 +177,53 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {/* Alerts */}
+      {(upcomingHearings.length > 0 || overdueInvoices.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {upcomingHearings.length > 0 && (
+            <div className="bg-card border border-stat-orange/30 rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                <CalendarClock className="w-4 h-4 text-stat-orange" /> Upcoming Hearings
+              </h3>
+              <div className="space-y-2">
+                {upcomingHearings.map((h: any, i: number) => (
+                  <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{h.purpose || (h.cases as any)?.title || "Hearing"}</p>
+                      <p className="text-xs text-muted-foreground">{h.court_name || "Court TBD"}</p>
+                    </div>
+                    <span className="text-xs font-medium text-stat-orange">{format(new Date(h.hearing_date), "MMM d, h:mm a")}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {overdueInvoices.length > 0 && (
+            <div className="bg-card border border-destructive/30 rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-destructive" /> Overdue Invoices
+              </h3>
+              <div className="space-y-2">
+                {overdueInvoices.map((inv: any, i: number) => (
+                  <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">#{inv.invoice_number}</p>
+                      <p className="text-xs text-muted-foreground">{(inv.clients as any)?.name || "No client"}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-destructive">${Number(inv.total).toFixed(2)}</p>
+                      <p className="text-xs text-muted-foreground">Due {inv.due_date}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map(stat => (
           <div key={stat.label} className={`${stat.color} rounded-xl p-5 text-secondary-foreground relative overflow-hidden`}>
