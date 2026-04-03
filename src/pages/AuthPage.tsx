@@ -27,7 +27,7 @@ export default function AuthPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <img src={loaderGif} alt="Loading" className="w-16 h-16" />
+        <img src={gavelImg} alt="Loading" className="w-20 h-20 object-contain animate-bounce" />
       </div>
     );
   }
