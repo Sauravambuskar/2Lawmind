@@ -9,7 +9,14 @@ import { AppLayout } from "@/components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import UsersPage from "./pages/UsersPage";
 import ClientsPage from "./pages/ClientsPage";
-import PlaceholderPage from "./pages/PlaceholderPage";
+import AdvocatesPage from "./pages/AdvocatesPage";
+import AdvicePage from "./pages/AdvicePage";
+import CasesPage from "./pages/CasesPage";
+import HearingsPage from "./pages/HearingsPage";
+import EvidencePage from "./pages/EvidencePage";
+import InvoicesPage from "./pages/InvoicesPage";
+import DocumentsPage from "./pages/DocumentsPage";
+import ExpensesPage from "./pages/ExpensesPage";
 import AuthPage from "./pages/AuthPage";
 import NotFound from "./pages/NotFound";
 
@@ -34,14 +41,14 @@ const App = () => (
               <Route path="/" element={<Dashboard />} />
               <Route path="/staff/users" element={<UsersPage />} />
               <Route path="/clients" element={<ClientsPage />} />
-              <Route path="/advocates" element={<PlaceholderPage title="Advocates" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Advocates" }]} />} />
-              <Route path="/advice" element={<PlaceholderPage title="Advice" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Advice" }]} />} />
-              <Route path="/cases" element={<PlaceholderPage title="Cases" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Cases" }]} />} />
-              <Route path="/hearings" element={<PlaceholderPage title="Hearings" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Hearings" }]} />} />
-              <Route path="/evidence" element={<PlaceholderPage title="Evidence" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Evidence" }]} />} />
-              <Route path="/invoices" element={<PlaceholderPage title="Invoices" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Invoices" }]} />} />
-              <Route path="/documents" element={<PlaceholderPage title="Documents" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Documents" }]} />} />
-              <Route path="/expenses" element={<PlaceholderPage title="Expenses" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Expenses" }]} />} />
+              <Route path="/advocates" element={<AdvocatesPage />} />
+              <Route path="/advice" element={<AdvicePage />} />
+              <Route path="/cases" element={<CasesPage />} />
+              <Route path="/hearings" element={<HearingsPage />} />
+              <Route path="/evidence" element={<EvidencePage />} />
+              <Route path="/invoices" element={<InvoicesPage />} />
+              <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/expenses" element={<ExpensesPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
