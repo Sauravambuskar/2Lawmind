@@ -142,7 +142,7 @@ export default function HearingsPage() {
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(h)}><Pencil className="w-4 h-4 text-primary" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(h.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                      <DeleteConfirm onConfirm={() => deleteMutation.mutate(h.id)} />
                     </div>
                   </td>
                 </tr>

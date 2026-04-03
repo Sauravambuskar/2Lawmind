@@ -125,7 +125,7 @@ export default function DocumentsPage() {
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(d)}><Pencil className="w-4 h-4 text-primary" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(d.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                      <DeleteConfirm onConfirm={() => deleteMutation.mutate(d.id)} />
                     </div>
                   </td>
                 </tr>
