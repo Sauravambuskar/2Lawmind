@@ -27,7 +27,7 @@ export default function AuthPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        <img src={loaderGif} alt="Loading" className="w-16 h-16" />
       </div>
     );
   }
