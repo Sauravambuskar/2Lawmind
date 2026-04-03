@@ -77,7 +77,9 @@ export default function InvoicesPage() {
     setOpen(true);
   };
 
-  const filtered = invoices.filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()));
+  const filtered = invoices
+    .filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()))
+    .filter(inv => statusFilter === "all" || inv.status === statusFilter);
   const statusColor = (s: string) => s === "paid" ? "default" : s === "sent" ? "secondary" : "outline";
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
