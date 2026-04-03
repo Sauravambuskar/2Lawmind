@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Scale, Mail, Lock, User, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
+import loaderGif from "@/assets/loader.webp";
 
 type AuthMode = "login" | "signup" | "forgot";
 
@@ -26,7 +27,7 @@ export default function AuthPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        <img src={loaderGif} alt="Loading" className="w-16 h-16" />
       </div>
     );
   }
