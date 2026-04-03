@@ -13,6 +13,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
+import { CSVImport } from "@/components/CSVImport";
 
 const emptyForm = { name: "", email: "", phone: "", city: "", state: "", country: "" };
 const fields = [
