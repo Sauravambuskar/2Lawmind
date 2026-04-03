@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { GlobalSearch } from "@/components/GlobalSearch";
 
 export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { signOut, user } = useAuth();
@@ -14,10 +15,7 @@ export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) 
         <Button variant="ghost" size="icon" onClick={onToggleSidebar}>
           <Menu className="w-5 h-5" />
         </Button>
-        <div className="flex items-center gap-2 bg-primary/10 rounded-full px-4 py-1.5 cursor-pointer hover:bg-primary/20 transition-colors">
-          <div className="w-5 h-5 rounded-full bg-primary/30" />
-          <span className="text-sm font-medium text-primary">Ask AI</span>
-        </div>
+        <GlobalSearch />
       </div>
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground hidden sm:block">{user?.email}</span>

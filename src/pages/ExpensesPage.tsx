@@ -14,8 +14,9 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
+import { FileUpload } from "@/components/FileUpload";
 
-const emptyForm = { title: "", description: "", amount: "", category: "", case_id: "", expense_date: "" };
+const emptyForm = { title: "", description: "", amount: "", category: "", case_id: "", expense_date: "", receipt_url: "" };
 
 export default function ExpensesPage() {
   const { user } = useAuth();
@@ -41,7 +42,7 @@ export default function ExpensesPage() {
       const payload = {
         title: form.title, description: form.description,
         amount: parseFloat(form.amount) || 0, category: form.category,
-        case_id: form.case_id || null,
+        case_id: form.case_id || null, receipt_url: form.receipt_url || null,
         expense_date: form.expense_date || new Date().toISOString().split("T")[0],
       };
       if (editId) {
@@ -68,7 +69,7 @@ export default function ExpensesPage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (e: any) => {
     setEditId(e.id);
-    setForm({ title: e.title, description: e.description || "", amount: String(e.amount), category: e.category || "", case_id: e.case_id || "", expense_date: e.expense_date || "" });
+    setForm({ title: e.title, description: e.description || "", amount: String(e.amount), category: e.category || "", case_id: e.case_id || "", expense_date: e.expense_date || "", receipt_url: e.receipt_url || "" });
     setOpen(true);
   };
 
@@ -117,6 +118,7 @@ export default function ExpensesPage() {
                 </div>
                 <div className="grid gap-2"><Label>Category</Label><Input value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))} placeholder="e.g. Travel, Filing, Legal" /></div>
                 <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select></div>
+                <div className="grid gap-2"><Label>Receipt</Label><FileUpload value={form.receipt_url} onChange={url => setForm(p => ({ ...p, receipt_url: url }))} folder="receipts" /></div>
               </div>
               <Button onClick={() => saveMutation.mutate()} disabled={!form.title || !form.amount || saveMutation.isPending}>
                 {saveMutation.isPending ? "Saving..." : editId ? "Update Expense" : "Add Expense"}

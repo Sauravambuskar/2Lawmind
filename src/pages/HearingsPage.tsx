@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil } from "lucide-react";
+import { Plus, Search, Pencil, Download } from "lucide-react";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -15,13 +15,16 @@ import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
+import { exportToCSV } from "@/lib/export";
 
 const emptyForm = { case_id: "", hearing_date: "", court_name: "", judge_name: "", purpose: "", notes: "", status: "scheduled" };
+const hearingStatuses = ["all", "scheduled", "completed", "postponed", "cancelled"];
 
 export default function HearingsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -68,14 +71,23 @@ export default function HearingsPage() {
     setOpen(true);
   };
 
-  const filtered = hearings.filter(h => (h.purpose || "").toLowerCase().includes(search.toLowerCase()) || (h.court_name || "").toLowerCase().includes(search.toLowerCase()));
+  const filtered = hearings
+    .filter(h => (h.purpose || "").toLowerCase().includes(search.toLowerCase()) || (h.court_name || "").toLowerCase().includes(search.toLowerCase()))
+    .filter(h => statusFilter === "all" || h.status === statusFilter);
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
       <PageHeader title="Hearings" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Hearings" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6">
+        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-36"><SelectValue placeholder="Filter status" /></SelectTrigger>
+            <SelectContent>{hearingStatuses.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All Statuses" : s}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(h => ({ case: (h as any).cases?.case_number || "", date: h.hearing_date, court: h.court_name || "", judge: h.judge_name || "", purpose: h.purpose || "", status: h.status })), "hearings")}>
+            <Download className="w-4 h-4 mr-2" /> Export CSV
+          </Button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />

@@ -17,11 +17,13 @@ import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
 
 const emptyForm = { invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "", status: "draft" };
+const invoiceStatuses = ["all", "draft", "sent", "paid", "overdue", "cancelled"];
 
 export default function InvoicesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -75,7 +77,9 @@ export default function InvoicesPage() {
     setOpen(true);
   };
 
-  const filtered = invoices.filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()));
+  const filtered = invoices
+    .filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()))
+    .filter(inv => statusFilter === "all" || inv.status === statusFilter);
   const statusColor = (s: string) => s === "paid" ? "default" : s === "sent" ? "secondary" : "outline";
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
@@ -83,7 +87,11 @@ export default function InvoicesPage() {
     <div>
       <PageHeader title="Invoices" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Invoices" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6">
+        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-36"><SelectValue placeholder="Filter status" /></SelectTrigger>
+            <SelectContent>{invoiceStatuses.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All Statuses" : s}</SelectItem>)}</SelectContent>
+          </Select>
           <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(inv => ({ invoice_number: inv.invoice_number, client: (inv as any).clients?.name || "", amount: inv.amount, tax: inv.tax, total: inv.total, status: inv.status, due_date: inv.due_date || "" })), "invoices")}>
             <Download className="w-4 h-4 mr-2" /> Export CSV
           </Button>
