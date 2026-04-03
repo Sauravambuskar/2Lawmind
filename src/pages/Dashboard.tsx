@@ -1,9 +1,9 @@
-import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock, AlertTriangle, CalendarClock } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { format, startOfMonth, subMonths, formatDistanceToNow } from "date-fns";
+import { format, startOfMonth, subMonths, formatDistanceToNow, addDays, isAfter, isBefore } from "date-fns";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function Dashboard() {
@@ -33,6 +33,25 @@ export default function Dashboard() {
         ...(clients.data || []).map(cl => ({ type: "Client", label: cl.name, time: cl.created_at })),
       ];
       return items.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 5);
+    },
+  });
+
+  const { data: upcomingHearings = [] } = useQuery({
+    queryKey: ["dashboard-upcoming-hearings"],
+    queryFn: async () => {
+      const now = new Date();
+      const soon = addDays(now, 2);
+      const { data } = await supabase.from("hearings").select("purpose, hearing_date, court_name, cases(title)").gte("hearing_date", now.toISOString()).lte("hearing_date", soon.toISOString()).order("hearing_date", { ascending: true }).limit(5);
+      return data || [];
+    },
+  });
+
+  const { data: overdueInvoices = [] } = useQuery({
+    queryKey: ["dashboard-overdue-invoices"],
+    queryFn: async () => {
+      const now = new Date().toISOString().split("T")[0];
+      const { data } = await supabase.from("invoices").select("invoice_number, total, due_date, clients(name)").lt("due_date", now).neq("status", "paid").neq("status", "cancelled").order("due_date", { ascending: true }).limit(5);
+      return data || [];
     },
   });
 
@@ -158,6 +177,53 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      {/* Alerts */}
+      {(upcomingHearings.length > 0 || overdueInvoices.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {upcomingHearings.length > 0 && (
+            <div className="bg-card border border-stat-orange/30 rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                <CalendarClock className="w-4 h-4 text-stat-orange" /> Upcoming Hearings
+              </h3>
+              <div className="space-y-2">
+                {upcomingHearings.map((h: any, i: number) => (
+                  <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{h.purpose || (h.cases as any)?.title || "Hearing"}</p>
+                      <p className="text-xs text-muted-foreground">{h.court_name || "Court TBD"}</p>
+                    </div>
+                    <span className="text-xs font-medium text-stat-orange">{format(new Date(h.hearing_date), "MMM d, h:mm a")}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {overdueInvoices.length > 0 && (
+            <div className="bg-card border border-destructive/30 rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-destructive" /> Overdue Invoices
+              </h3>
+              <div className="space-y-2">
+                {overdueInvoices.map((inv: any, i: number) => (
+                  <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">#{inv.invoice_number}</p>
+                      <p className="text-xs text-muted-foreground">{(inv.clients as any)?.name || "No client"}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-destructive">${Number(inv.total).toFixed(2)}</p>
+                      <p className="text-xs text-muted-foreground">Due {inv.due_date}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map(stat => (
           <div key={stat.label} className={`${stat.color} rounded-xl p-5 text-secondary-foreground relative overflow-hidden`}>

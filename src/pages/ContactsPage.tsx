@@ -15,6 +15,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
+import { CSVImport } from "@/components/CSVImport";
 
 const emptyForm = { name: "", email: "", phone: "", company: "", designation: "", contact_type: "general", notes: "" };
 const contactTypes = ["general", "client", "witness", "expert", "court", "other"];
@@ -66,6 +67,7 @@ export default function ContactsPage() {
       <PageHeader title="Contacts" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Contacts" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
         <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
+          <CSVImport table="contacts" fields={["name", "email", "phone", "company", "designation", "contact_type"]} queryKey="contacts" label="Import CSV" />
           <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(c => ({ name: c.name, email: c.email || "", phone: c.phone || "", company: c.company || "", designation: c.designation || "", type: c.contact_type })), "contacts")}>
             <Download className="w-4 h-4 mr-2" /> Export CSV
           </Button>
