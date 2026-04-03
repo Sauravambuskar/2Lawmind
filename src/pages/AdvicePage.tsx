@@ -112,7 +112,7 @@ export default function AdvicePage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
+              {showLoader ? (
                 <tr><td colSpan={7} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No advice found</td></tr>

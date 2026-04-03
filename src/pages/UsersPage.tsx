@@ -46,7 +46,7 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
+              {showLoader ? (
                 <tr><td colSpan={4} className="py-8 text-center"><PageLoader /></td></tr>
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">No users found</td></tr>

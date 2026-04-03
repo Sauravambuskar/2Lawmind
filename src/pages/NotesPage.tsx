@@ -105,7 +105,7 @@ export default function NotesPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
+              {showLoader ? (
                 <tr><td colSpan={6} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No notes found</td></tr>

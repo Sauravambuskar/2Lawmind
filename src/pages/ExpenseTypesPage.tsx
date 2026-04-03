@@ -95,7 +95,7 @@ export default function ExpenseTypesPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading ? (
+              {showLoader ? (
                 <tr><td colSpan={4} className="py-8 text-center"><PageLoader /></td></tr>
               ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={4} className="py-8 text-center text-muted-foreground">No expense types found</td></tr>
