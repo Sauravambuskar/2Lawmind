@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
+import { exportToCSV } from "@/lib/export";
 
 const emptyForm = { name: "", email: "", phone: "", specialization: "", bar_number: "" };
 
