@@ -87,7 +87,11 @@ export default function InvoicesPage() {
     <div>
       <PageHeader title="Invoices" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Invoices" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6">
+        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-36"><SelectValue placeholder="Filter status" /></SelectTrigger>
+            <SelectContent>{invoiceStatuses.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All Statuses" : s}</SelectItem>)}</SelectContent>
+          </Select>
           <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(inv => ({ invoice_number: inv.invoice_number, client: (inv as any).clients?.name || "", amount: inv.amount, tax: inv.tax, total: inv.total, status: inv.status, due_date: inv.due_date || "" })), "invoices")}>
             <Download className="w-4 h-4 mr-2" /> Export CSV
           </Button>
