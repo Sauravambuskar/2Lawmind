@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/TablePagination";
+import { FileUpload } from "@/components/FileUpload";
 
 const emptyForm = { case_id: "", title: "", description: "", evidence_type: "", file_url: "" };
 
@@ -59,6 +62,7 @@ export default function EvidencePage() {
   const openEdit = (e: any) => { setEditId(e.id); setForm({ case_id: e.case_id, title: e.title, description: e.description || "", evidence_type: e.evidence_type || "", file_url: e.file_url || "" }); setOpen(true); };
 
   const filtered = evidence.filter(e => e.title.toLowerCase().includes(search.toLowerCase()));
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
@@ -78,7 +82,7 @@ export default function EvidencePage() {
                 <div className="grid gap-2"><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Type</Label><Input value={form.evidence_type} onChange={e => setForm(p => ({ ...p, evidence_type: e.target.value }))} placeholder="e.g. Document, Photo, Video" /></div>
-                <div className="grid gap-2"><Label>File URL</Label><Input value={form.file_url} onChange={e => setForm(p => ({ ...p, file_url: e.target.value }))} /></div>
+                <div className="grid gap-2"><Label>File</Label><FileUpload value={form.file_url} onChange={url => setForm(p => ({ ...p, file_url: url }))} folder="evidence" /></div>
               </div>
               <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.title || saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Evidence"}</Button>
             </DialogContent>
@@ -99,11 +103,11 @@ export default function EvidencePage() {
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No evidence found</td></tr>
-              ) : filtered.map((e, i) => (
+              ) : paginatedItems.map((e, i) => (
                 <tr key={e.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 text-sm">{i + 1}</td>
+                  <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
                   <td className="py-3 px-4 text-sm font-medium">{e.title}</td>
                   <td className="py-3 px-4 text-sm">{(e as any).cases?.case_number || "—"}</td>
                   <td className="py-3 px-4 text-sm">{e.evidence_type || "—"}</td>
@@ -119,6 +123,7 @@ export default function EvidencePage() {
             </tbody>
           </table>
         </div>
+        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
     </div>
   );

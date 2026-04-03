@@ -10,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/TablePagination";
+import { FileUpload } from "@/components/FileUpload";
 
 const emptyForm = { title: "", description: "", document_type: "", file_url: "", case_id: "" };
 
@@ -60,6 +63,7 @@ export default function DocumentsPage() {
   const openEdit = (d: any) => { setEditId(d.id); setForm({ title: d.title, description: d.description || "", document_type: d.document_type || "", file_url: d.file_url || "", case_id: d.case_id || "" }); setOpen(true); };
 
   const filtered = documents.filter(d => d.title.toLowerCase().includes(search.toLowerCase()));
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
@@ -78,7 +82,7 @@ export default function DocumentsPage() {
                 <div className="grid gap-2"><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>Type</Label><Input value={form.document_type} onChange={e => setForm(p => ({ ...p, document_type: e.target.value }))} placeholder="e.g. Contract, Agreement" /></div>
-                <div className="grid gap-2"><Label>File URL</Label><Input value={form.file_url} onChange={e => setForm(p => ({ ...p, file_url: e.target.value }))} /></div>
+                <div className="grid gap-2"><Label>File</Label><FileUpload value={form.file_url} onChange={url => setForm(p => ({ ...p, file_url: url }))} folder="documents" /></div>
                 <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select></div>
               </div>
               <Button onClick={() => saveMutation.mutate()} disabled={!form.title || saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Document"}</Button>
@@ -100,11 +104,11 @@ export default function DocumentsPage() {
             <tbody>
               {isLoading ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : filtered.length === 0 ? (
+              ) : paginatedItems.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No documents found</td></tr>
-              ) : filtered.map((d, i) => (
+              ) : paginatedItems.map((d, i) => (
                 <tr key={d.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 text-sm">{i + 1}</td>
+                  <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
                       <FileText className="w-4 h-4 text-primary" />
@@ -128,6 +132,7 @@ export default function DocumentsPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
     </div>
   );
