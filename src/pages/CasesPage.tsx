@@ -81,6 +81,9 @@ export default function CasesPage() {
   const statusColors: Record<string, string> = { open: "default", "in-progress": "secondary", closed: "outline", won: "default", lost: "destructive" };
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
+
   return (
     <div>
       <PageHeader title="Cases" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Cases" }]} />
