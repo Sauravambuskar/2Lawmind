@@ -214,9 +214,9 @@ export default function EvidencePage() {
                   <td className="py-3 px-4 text-sm">{e.submitted_date ? format(new Date(e.submitted_date), "PP") : "—"}</td>
                   <td className="py-3 px-4 text-sm">
                     {e.file_url ? (
-                      <a href={e.file_url} target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">
-                        <Eye className="w-3 h-3" /> View
-                      </a>
+                      <Button variant="ghost" size="sm" className="text-primary h-auto p-0 hover:underline" onClick={() => { setPreviewUrl(e.file_url); setPreviewTitle(e.title); }}>
+                        <Eye className="w-3 h-3 mr-1" /> View
+                      </Button>
                     ) : "—"}
                   </td>
                   <td className="py-3 px-4 text-center">
