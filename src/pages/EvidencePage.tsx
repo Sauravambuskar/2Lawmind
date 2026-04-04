@@ -41,6 +41,8 @@ export default function EvidencePage() {
   const [unlocked, setUnlocked] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState("");
 
   const { data: evidence = [], isLoading } = useQuery({
     queryKey: ["evidence"],
