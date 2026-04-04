@@ -232,6 +232,31 @@ export default function EvidencePage() {
         </div>
         <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
+
+      {/* In-app file preview dialog */}
+      <Dialog open={!!previewUrl} onOpenChange={v => { if (!v) { setPreviewUrl(null); setPreviewTitle(""); } }}>
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>{previewTitle || "Evidence Preview"}</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0 overflow-auto">
+            {previewUrl && getFileType(previewUrl) === "image" && (
+              <img src={previewUrl} alt={previewTitle} className="w-full h-auto rounded-lg" />
+            )}
+            {previewUrl && getFileType(previewUrl) === "pdf" && (
+              <iframe src={previewUrl} className="w-full h-[70vh] rounded-lg border border-border" title={previewTitle} />
+            )}
+            {previewUrl && getFileType(previewUrl) === "other" && (
+              <div className="flex flex-col items-center justify-center py-12 gap-4">
+                <p className="text-muted-foreground text-sm">This file type cannot be previewed inline.</p>
+                <a href={previewUrl} target="_blank" rel="noreferrer">
+                  <Button variant="outline"><Download className="w-4 h-4 mr-2" /> Download File</Button>
+                </a>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
