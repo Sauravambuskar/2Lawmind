@@ -24,6 +24,13 @@ import { exportToCSV } from "@/lib/export";
 const emptyForm = { case_id: "", title: "", description: "", evidence_type: "", file_url: "" };
 const EVIDENCE_PASSWORD = "evidence@123";
 
+function getFileType(url: string): "image" | "pdf" | "other" {
+  const lower = url.toLowerCase();
+  if (/\.(jpg|jpeg|png|gif|webp|svg|bmp)/.test(lower)) return "image";
+  if (/\.pdf/.test(lower)) return "pdf";
+  return "other";
+}
+
 export default function EvidencePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
