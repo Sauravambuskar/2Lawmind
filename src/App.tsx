@@ -12,6 +12,7 @@ import UsersPage from "./pages/UsersPage";
 import ClientsPage from "./pages/ClientsPage";
 import ClientDetailPage from "./pages/ClientDetailPage";
 import AdvocatesPage from "./pages/AdvocatesPage";
+import AdvocateDetailPage from "./pages/AdvocateDetailPage";
 import AdvicePage from "./pages/AdvicePage";
 import CasesPage from "./pages/CasesPage";
 import HearingsPage from "./pages/HearingsPage";
@@ -53,6 +54,7 @@ const App = () => (
               <Route path="/clients" element={<ClientsPage />} />
               <Route path="/clients/:id" element={<ClientDetailPage />} />
               <Route path="/advocates" element={<AdvocatesPage />} />
+              <Route path="/advocates/:id" element={<AdvocateDetailPage />} />
               <Route path="/advice" element={<AdvicePage />} />
               <Route path="/cases" element={<CasesPage />} />
               <Route path="/hearings" element={<HearingsPage />} />
