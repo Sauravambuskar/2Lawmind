@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Download } from "lucide-react";
+import { Plus, Search, Pencil, Download, Eye } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ const emptyForm = { name: "", email: "", phone: "", specialization: "", bar_numb
 
 export default function AdvocatesPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -35,10 +37,6 @@ export default function AdvocatesPage() {
       return data;
     },
   });
-
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -68,6 +66,9 @@ export default function AdvocatesPage() {
 
   const filtered = advocates.filter(a => a.name.toLowerCase().includes(search.toLowerCase()) || (a.email || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
 
   return (
     <div>
@@ -127,6 +128,7 @@ export default function AdvocatesPage() {
                   <td className="py-3 px-4"><Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge></td>
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => navigate(`/advocates/${a.id}`)} title="View Advocate"><Eye className="w-4 h-4 text-primary" /></Button>
                       <Button variant="ghost" size="icon" onClick={() => openEdit(a)}><Pencil className="w-4 h-4 text-primary" /></Button>
                       <DeleteConfirm onConfirm={() => deleteMutation.mutate(a.id)} />
                     </div>
