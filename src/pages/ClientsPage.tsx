@@ -155,6 +155,7 @@ export default function ClientsPage() {
                   <td className="py-3 px-4 text-sm">{client.country}</td>
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => navigate(`/clients/${client.id}`)} title="View Client"><Eye className="w-4 h-4 text-primary" /></Button>
                       <Button variant="ghost" size="icon" onClick={() => openEdit(client)}><Pencil className="w-4 h-4 text-primary" /></Button>
                       <DeleteConfirm onConfirm={() => deleteMutation.mutate(client.id)} />
                     </div>
