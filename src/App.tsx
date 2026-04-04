@@ -10,6 +10,7 @@ import { AppLayout } from "@/components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import UsersPage from "./pages/UsersPage";
 import ClientsPage from "./pages/ClientsPage";
+import ClientDetailPage from "./pages/ClientDetailPage";
 import AdvocatesPage from "./pages/AdvocatesPage";
 import AdvicePage from "./pages/AdvicePage";
 import CasesPage from "./pages/CasesPage";
@@ -50,6 +51,7 @@ const App = () => (
               <Route path="/" element={<Dashboard />} />
               <Route path="/staff/users" element={<UsersPage />} />
               <Route path="/clients" element={<ClientsPage />} />
+              <Route path="/clients/:id" element={<ClientDetailPage />} />
               <Route path="/advocates" element={<AdvocatesPage />} />
               <Route path="/advice" element={<AdvicePage />} />
               <Route path="/cases" element={<CasesPage />} />

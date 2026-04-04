@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Download, CheckCircle } from "lucide-react";
+import { Plus, Search, Pencil, Download, CheckCircle, Eye } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ const fields = [
 
 export default function ClientsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -153,6 +155,7 @@ export default function ClientsPage() {
                   <td className="py-3 px-4 text-sm">{client.country}</td>
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => navigate(`/clients/${client.id}`)} title="View Client"><Eye className="w-4 h-4 text-primary" /></Button>
                       <Button variant="ghost" size="icon" onClick={() => openEdit(client)}><Pencil className="w-4 h-4 text-primary" /></Button>
                       <DeleteConfirm onConfirm={() => deleteMutation.mutate(client.id)} />
                     </div>
