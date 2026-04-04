@@ -39,10 +39,6 @@ export default function CasesPage() {
     },
   });
 
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
-
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
   const { data: advocates = [] } = useQuery({ queryKey: ["advocates"], queryFn: async () => { const { data } = await supabase.from("advocates").select("id, name"); return data || []; } });
 
