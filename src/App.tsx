@@ -12,6 +12,7 @@ import UsersPage from "./pages/UsersPage";
 import ClientsPage from "./pages/ClientsPage";
 import ClientDetailPage from "./pages/ClientDetailPage";
 import AdvocatesPage from "./pages/AdvocatesPage";
+import AdvocateDetailPage from "./pages/AdvocateDetailPage";
 import AdvicePage from "./pages/AdvicePage";
 import CasesPage from "./pages/CasesPage";
 import HearingsPage from "./pages/HearingsPage";
