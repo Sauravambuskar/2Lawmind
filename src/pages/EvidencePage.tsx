@@ -24,6 +24,13 @@ import { exportToCSV } from "@/lib/export";
 const emptyForm = { case_id: "", title: "", description: "", evidence_type: "", file_url: "" };
 const EVIDENCE_PASSWORD = "evidence@123";
 
+function getFileType(url: string): "image" | "pdf" | "other" {
+  const lower = url.toLowerCase();
+  if (/\.(jpg|jpeg|png|gif|webp|svg|bmp)/.test(lower)) return "image";
+  if (/\.pdf/.test(lower)) return "pdf";
+  return "other";
+}
+
 export default function EvidencePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -34,6 +41,8 @@ export default function EvidencePage() {
   const [unlocked, setUnlocked] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState("");
 
   const { data: evidence = [], isLoading } = useQuery({
     queryKey: ["evidence"],
@@ -205,9 +214,9 @@ export default function EvidencePage() {
                   <td className="py-3 px-4 text-sm">{e.submitted_date ? format(new Date(e.submitted_date), "PP") : "—"}</td>
                   <td className="py-3 px-4 text-sm">
                     {e.file_url ? (
-                      <a href={e.file_url} target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">
-                        <Eye className="w-3 h-3" /> View
-                      </a>
+                      <Button variant="ghost" size="sm" className="text-primary h-auto p-0 hover:underline" onClick={() => { setPreviewUrl(e.file_url); setPreviewTitle(e.title); }}>
+                        <Eye className="w-3 h-3 mr-1" /> View
+                      </Button>
                     ) : "—"}
                   </td>
                   <td className="py-3 px-4 text-center">
@@ -223,6 +232,31 @@ export default function EvidencePage() {
         </div>
         <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
       </div>
+
+      {/* In-app file preview dialog */}
+      <Dialog open={!!previewUrl} onOpenChange={v => { if (!v) { setPreviewUrl(null); setPreviewTitle(""); } }}>
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>{previewTitle || "Evidence Preview"}</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0 overflow-auto">
+            {previewUrl && getFileType(previewUrl) === "image" && (
+              <img src={previewUrl} alt={previewTitle} className="w-full h-auto rounded-lg" />
+            )}
+            {previewUrl && getFileType(previewUrl) === "pdf" && (
+              <iframe src={previewUrl} className="w-full h-[70vh] rounded-lg border border-border" title={previewTitle} />
+            )}
+            {previewUrl && getFileType(previewUrl) === "other" && (
+              <div className="flex flex-col items-center justify-center py-12 gap-4">
+                <p className="text-muted-foreground text-sm">This file type cannot be previewed inline.</p>
+                <a href={previewUrl} target="_blank" rel="noreferrer">
+                  <Button variant="outline"><Download className="w-4 h-4 mr-2" /> Download File</Button>
+                </a>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
