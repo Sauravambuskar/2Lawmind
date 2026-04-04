@@ -5,6 +5,7 @@ import { Plus, Search, Pencil, Download } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
 import { PageLoader } from "@/components/PageLoader";
+import { format } from "date-fns";
 
 const emptyForm = { subject: "", description: "", client_id: "", case_id: "", status: "pending" };
 
@@ -36,10 +38,6 @@ export default function AdvicePage() {
       return data;
     },
   });
-
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
 
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title"); return data || []; } });
@@ -72,33 +70,72 @@ export default function AdvicePage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (a: any) => { setEditId(a.id); setForm({ subject: a.subject, description: a.description || "", client_id: a.client_id || "", case_id: a.case_id || "", status: a.status }); setOpen(true); };
 
-  const filtered = advice.filter(a => a.subject.toLowerCase().includes(search.toLowerCase()));
+  const filtered = advice.filter(a => a.subject.toLowerCase().includes(search.toLowerCase()) || (a as any).clients?.name?.toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
+
+  const statusVariant = (s: string) => {
+    if (s === "completed") return "default";
+    if (s === "given") return "outline";
+    return "secondary";
+  };
 
   return (
     <div>
-      <PageHeader title="Advice" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Advice" }]} />
+      <PageHeader title="Legal Advice" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Advice" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
         <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
-          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(a => ({ subject: a.subject, client: (a as any).clients?.name || "", case: (a as any).cases?.title || "", date: a.advice_date, status: a.status })), "advice")}>
+          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(a => ({ subject: a.subject, client: (a as any).clients?.name || "", case: (a as any).cases?.title || "", date: a.advice_date, status: a.status, description: a.description || "" })), "advice")}>
             <Download className="w-4 h-4 mr-2" /> Export CSV
           </Button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
+            <Input placeholder="Search by subject or client..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
             <DialogTrigger asChild><Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Advice</Button></DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>{editId ? "Edit Advice" : "Add Advice"}</DialogTitle></DialogHeader>
+            <DialogContent className="max-w-lg">
+              <DialogHeader><DialogTitle>{editId ? "Edit Advice" : "Add New Advice"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
-                <div className="grid gap-2"><Label>Subject *</Label><Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} /></div>
-                <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
-                <div className="grid gap-2"><Label>Client</Label><Select value={form.client_id} onValueChange={v => setForm(p => ({ ...p, client_id: v }))}><SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select></div>
-                <div className="grid gap-2"><Label>Case</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select></div>
-                <div className="grid gap-2"><Label>Status</Label><Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["pending", "given", "completed"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></div>
+                <div className="grid gap-2">
+                  <Label>Subject *</Label>
+                  <Input value={form.subject} onChange={e => setForm(p => ({ ...p, subject: e.target.value }))} placeholder="Enter advice subject" />
+                </div>
+                <div className="grid gap-2">
+                  <Label>Description</Label>
+                  <Textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="Detailed advice description..." rows={3} />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label>Client</Label>
+                    <Select value={form.client_id} onValueChange={v => setForm(p => ({ ...p, client_id: v }))}>
+                      <SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger>
+                      <SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Case</Label>
+                    <Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}>
+                      <SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger>
+                      <SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Status</Label>
+                  <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {["pending", "given", "completed"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <Button onClick={() => saveMutation.mutate()} disabled={!form.subject || saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Advice"}</Button>
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.subject || saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving..." : editId ? "Update Advice" : "Add Advice"}
+              </Button>
             </DialogContent>
           </Dialog>
         </div>
@@ -117,15 +154,20 @@ export default function AdvicePage() {
             </thead>
             <tbody>
               {paginatedItems.length === 0 ? (
-                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No advice found</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No advice records found</td></tr>
               ) : paginatedItems.map((a, i) => (
                 <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
                   <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
-                  <td className="py-3 px-4 text-sm font-medium">{a.subject}</td>
+                  <td className="py-3 px-4">
+                    <div>
+                      <span className="text-sm font-medium">{a.subject}</span>
+                      {a.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{a.description}</p>}
+                    </div>
+                  </td>
                   <td className="py-3 px-4 text-sm">{(a as any).clients?.name || "—"}</td>
                   <td className="py-3 px-4 text-sm">{(a as any).cases?.title || "—"}</td>
-                  <td className="py-3 px-4 text-sm">{a.advice_date}</td>
-                  <td className="py-3 px-4"><Badge variant={a.status === "completed" ? "default" : "secondary"}>{a.status}</Badge></td>
+                  <td className="py-3 px-4 text-sm">{format(new Date(a.advice_date), "MMM dd, yyyy")}</td>
+                  <td className="py-3 px-4"><Badge variant={statusVariant(a.status)}>{a.status}</Badge></td>
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(a)}><Pencil className="w-4 h-4 text-primary" /></Button>
