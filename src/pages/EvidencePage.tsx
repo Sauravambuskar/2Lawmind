@@ -26,8 +26,8 @@ const EVIDENCE_PASSWORD = "evidence@123";
 
 function getFileType(url: string): "image" | "pdf" | "other" {
   const lower = url.toLowerCase();
-  if (/\.(jpg|jpeg|png|gif|webp|svg|bmp)/.test(lower)) return "image";
-  if (/\.pdf/.test(lower)) return "pdf";
+  if (/\.(jpg|jpeg|png|gif|webp|svg|bmp)(\?|$)/.test(lower)) return "image";
+  if (/\.pdf(\?|$)/.test(lower)) return "pdf";
   return "other";
 }
 
@@ -241,14 +241,14 @@ export default function EvidencePage() {
           </DialogHeader>
           <div className="flex-1 min-h-0 overflow-auto">
             {previewUrl && getFileType(previewUrl) === "image" && (
-              <img src={previewUrl} alt={previewTitle} className="w-full h-auto rounded-lg" />
+              <img src={previewUrl} alt={previewTitle} className="w-full h-auto rounded-lg" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; setPreviewUrl(previewUrl + "#fallback"); }} />
             )}
             {previewUrl && getFileType(previewUrl) === "pdf" && (
               <iframe src={previewUrl} className="w-full h-[70vh] rounded-lg border border-border" title={previewTitle} />
             )}
             {previewUrl && getFileType(previewUrl) === "other" && (
               <div className="flex flex-col items-center justify-center py-12 gap-4">
-                <p className="text-muted-foreground text-sm">This file type cannot be previewed inline.</p>
+                <iframe src={previewUrl} className="w-full h-[60vh] rounded-lg border border-border" title={previewTitle} />
                 <a href={previewUrl} target="_blank" rel="noreferrer">
                   <Button variant="outline"><Download className="w-4 h-4 mr-2" /> Download File</Button>
                 </a>
