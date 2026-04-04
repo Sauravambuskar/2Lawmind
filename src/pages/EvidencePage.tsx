@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil } from "lucide-react";
+import { Plus, Search, Pencil, Lock, Download, Eye } from "lucide-react";
+import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -16,8 +19,10 @@ import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { FileUpload } from "@/components/FileUpload";
 import { PageLoader } from "@/components/PageLoader";
+import { exportToCSV } from "@/lib/export";
 
 const emptyForm = { case_id: "", title: "", description: "", evidence_type: "", file_url: "" };
+const EVIDENCE_PASSWORD = "evidence@123";
 
 export default function EvidencePage() {
   const { user } = useAuth();
@@ -26,6 +31,9 @@ export default function EvidencePage() {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [unlocked, setUnlocked] = useState(false);
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
   const { data: evidence = [], isLoading } = useQuery({
     queryKey: ["evidence"],
@@ -36,11 +44,13 @@ export default function EvidencePage() {
     },
   });
 
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
-
-  const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
+  const { data: cases = [] } = useQuery({
+    queryKey: ["cases"],
+    queryFn: async () => {
+      const { data } = await supabase.from("cases").select("id, title, case_number");
+      return data || [];
+    },
+  });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -61,37 +71,112 @@ export default function EvidencePage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("evidence").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["evidence"] }); toast.success("Deleted"); },
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("evidence").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["evidence"] });
+      toast.success("Deleted");
+    },
   });
 
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
-  const openEdit = (e: any) => { setEditId(e.id); setForm({ case_id: e.case_id, title: e.title, description: e.description || "", evidence_type: e.evidence_type || "", file_url: e.file_url || "" }); setOpen(true); };
+  const openEdit = (e: any) => {
+    setEditId(e.id);
+    setForm({ case_id: e.case_id, title: e.title, description: e.description || "", evidence_type: e.evidence_type || "", file_url: e.file_url || "" });
+    setOpen(true);
+  };
 
-  const filtered = evidence.filter(e => e.title.toLowerCase().includes(search.toLowerCase()));
+  const filtered = evidence.filter(e =>
+    e.title.toLowerCase().includes(search.toLowerCase()) ||
+    ((e as any).cases?.case_number || "").toLowerCase().includes(search.toLowerCase()) ||
+    (e.evidence_type || "").toLowerCase().includes(search.toLowerCase())
+  );
+
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
+
+  const handleUnlock = () => {
+    if (password === EVIDENCE_PASSWORD) {
+      setUnlocked(true);
+      setPasswordError("");
+      toast.success("Evidence section unlocked");
+    } else {
+      setPasswordError("Incorrect password. Please try again.");
+    }
+  };
+
+  if (!unlocked) {
+    return (
+      <div>
+        <PageHeader title="Evidence" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Evidence" }]} />
+        <div className="bg-card border border-border rounded-xl p-6 max-w-md mx-auto mt-12">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+              <Lock className="w-8 h-8 text-primary" />
+            </div>
+            <h2 className="text-xl font-semibold text-foreground">Password Protected</h2>
+            <p className="text-sm text-muted-foreground">
+              The Evidence section is protected. Enter the password to access it.
+            </p>
+            <div className="w-full grid gap-3 mt-2">
+              <Input
+                type="password"
+                placeholder="Enter password"
+                value={password}
+                onChange={e => { setPassword(e.target.value); setPasswordError(""); }}
+                onKeyDown={e => e.key === "Enter" && handleUnlock()}
+              />
+              {passwordError && <p className="text-sm text-destructive">{passwordError}</p>}
+              <Button onClick={handleUnlock} className="w-full">
+                <Lock className="w-4 h-4 mr-2" /> Unlock
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
       <PageHeader title="Evidence" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Evidence" }]} />
       <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6">
+        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
+          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(e => ({ title: e.title, case: (e as any).cases?.case_number || "", type: e.evidence_type || "", date: e.submitted_date || "" })), "evidence")}>
+            <Download className="w-4 h-4 mr-2" /> Export CSV
+          </Button>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
+            <Input placeholder="Search evidence..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
-            <DialogTrigger asChild><Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Evidence</Button></DialogTrigger>
+            <DialogTrigger asChild>
+              <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Evidence</Button>
+            </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>{editId ? "Edit Evidence" : "Add Evidence"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4">
-                <div className="grid gap-2"><Label>Case *</Label><Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}><SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger><SelectContent>{cases.map(c => <SelectItem key={c.id} value={c.id}>{c.case_number} - {c.title}</SelectItem>)}</SelectContent></Select></div>
-                <div className="grid gap-2"><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
-                <div className="grid gap-2"><Label>Description</Label><Input value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
-                <div className="grid gap-2"><Label>Type</Label><Input value={form.evidence_type} onChange={e => setForm(p => ({ ...p, evidence_type: e.target.value }))} placeholder="e.g. Document, Photo, Video" /></div>
+                <div className="grid gap-2">
+                  <Label>Case *</Label>
+                  <Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger>
+                    <SelectContent>{cases.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.case_number} — {c.title}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2"><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} /></div>
+                  <div className="grid gap-2"><Label>Type</Label><Input value={form.evidence_type} onChange={e => setForm(p => ({ ...p, evidence_type: e.target.value }))} placeholder="e.g. Document, Photo" /></div>
+                </div>
+                <div className="grid gap-2"><Label>Description</Label><Textarea rows={3} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} /></div>
                 <div className="grid gap-2"><Label>File</Label><FileUpload value={form.file_url} onChange={url => setForm(p => ({ ...p, file_url: url }))} folder="evidence" /></div>
               </div>
-              <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.title || saveMutation.isPending}>{saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Evidence"}</Button>
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.title || saveMutation.isPending}>
+                {saveMutation.isPending ? "Saving..." : editId ? "Update" : "Add Evidence"}
+              </Button>
             </DialogContent>
           </Dialog>
         </div>
@@ -104,19 +189,27 @@ export default function EvidencePage() {
                 <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Case</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Type</th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Date</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">File</th>
                 <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground">Action</th>
               </tr>
             </thead>
             <tbody>
               {paginatedItems.length === 0 ? (
-                <tr><td colSpan={6} className="py-8 text-center text-muted-foreground">No evidence found</td></tr>
+                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No evidence found</td></tr>
               ) : paginatedItems.map((e, i) => (
                 <tr key={e.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
                   <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
                   <td className="py-3 px-4 text-sm font-medium">{e.title}</td>
                   <td className="py-3 px-4 text-sm">{(e as any).cases?.case_number || "—"}</td>
-                  <td className="py-3 px-4 text-sm">{e.evidence_type || "—"}</td>
-                  <td className="py-3 px-4 text-sm">{e.submitted_date}</td>
+                  <td className="py-3 px-4 text-sm"><Badge variant="secondary">{e.evidence_type || "—"}</Badge></td>
+                  <td className="py-3 px-4 text-sm">{e.submitted_date ? format(new Date(e.submitted_date), "PP") : "—"}</td>
+                  <td className="py-3 px-4 text-sm">
+                    {e.file_url ? (
+                      <a href={e.file_url} target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">
+                        <Eye className="w-3 h-3" /> View
+                      </a>
+                    ) : "—"}
+                  </td>
                   <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Button variant="ghost" size="icon" onClick={() => openEdit(e)}><Pencil className="w-4 h-4 text-primary" /></Button>
