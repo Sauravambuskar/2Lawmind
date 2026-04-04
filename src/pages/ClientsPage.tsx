@@ -44,9 +44,6 @@ export default function ClientsPage() {
     },
   });
 
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -79,6 +76,10 @@ export default function ClientsPage() {
 
   const filtered = clients.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || (c.email || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+
+  if (showLoader) return <PageLoader />;
 
   return (
     <div>
