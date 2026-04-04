@@ -39,10 +39,6 @@ export default function CasesPage() {
     },
   });
 
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
-
   const { data: clients = [] } = useQuery({ queryKey: ["clients"], queryFn: async () => { const { data } = await supabase.from("clients").select("id, name"); return data || []; } });
   const { data: advocates = [] } = useQuery({ queryKey: ["advocates"], queryFn: async () => { const { data } = await supabase.from("advocates").select("id, name"); return data || []; } });
 
@@ -84,6 +80,9 @@ export default function CasesPage() {
     .filter(c => statusFilter === "all" || c.status === statusFilter);
   const statusColors: Record<string, string> = { open: "default", "in-progress": "secondary", closed: "outline", won: "default", lost: "destructive" };
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
 
   return (
     <div>
