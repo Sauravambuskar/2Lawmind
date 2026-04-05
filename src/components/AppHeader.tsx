@@ -24,7 +24,7 @@ export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) 
               <img
                 src={aiBotIcon}
                 alt="AI Assistant"
-                className="w-5 h-5 object-contain animate-[bounce_2s_ease-in-out_infinite] group-hover:animate-[spin_1.5s_linear_infinite]"
+                className="w-7 h-7 object-contain animate-[bounce_2s_ease-in-out_infinite] group-hover:animate-[spin_1.5s_linear_infinite]"
               />
               <span className="text-xs font-medium text-primary hidden sm:inline">Ask AI</span>
             </button>
