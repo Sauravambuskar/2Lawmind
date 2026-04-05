@@ -20,6 +20,7 @@ import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { FileUpload } from "@/components/FileUpload";
 import { PageLoader } from "@/components/PageLoader";
 import { exportToCSV } from "@/lib/export";
+import { getSignedFileUrl } from "@/lib/storage";
 
 const emptyForm = { case_id: "", title: "", description: "", evidence_type: "", file_url: "" };
 const EVIDENCE_PASSWORD = "evidence@123";
@@ -213,8 +214,12 @@ export default function EvidencePage() {
                   <td className="py-3 px-4 text-sm"><Badge variant="secondary">{e.evidence_type || "—"}</Badge></td>
                   <td className="py-3 px-4 text-sm">{e.submitted_date ? format(new Date(e.submitted_date), "PP") : "—"}</td>
                   <td className="py-3 px-4 text-sm">
-                    {e.file_url ? (
-                      <Button variant="ghost" size="sm" className="text-primary h-auto p-0 hover:underline" onClick={() => { setPreviewUrl(e.file_url); setPreviewTitle(e.title); }}>
+                     {e.file_url ? (
+                      <Button variant="ghost" size="sm" className="text-primary h-auto p-0 hover:underline" onClick={async () => {
+                        const url = await getSignedFileUrl(e.file_url);
+                        if (url) { setPreviewUrl(url); setPreviewTitle(e.title); }
+                        else toast.error("Could not load file preview");
+                      }}>
                         <Eye className="w-3 h-3 mr-1" /> View
                       </Button>
                     ) : "—"}
