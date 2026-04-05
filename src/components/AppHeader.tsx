@@ -1,10 +1,11 @@
-import { Menu, User, LogOut, Sparkles } from "lucide-react";
+import { Menu, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import aiBotIcon from "@/assets/ai-bot.png";
 
 export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { signOut, user } = useAuth();
@@ -20,7 +21,11 @@ export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) 
         <Tooltip>
           <TooltipTrigger asChild>
             <button className="group flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-primary/10 to-accent/10 border border-primary/20 hover:border-primary/40 hover:from-primary/20 hover:to-accent/20 transition-all duration-300 cursor-default">
-              <Sparkles className="w-4 h-4 text-primary animate-[pulse_2s_cubic-bezier(0.4,0,0.6,1)_infinite] group-hover:animate-[spin_1.5s_linear_infinite]" />
+              <img
+                src={aiBotIcon}
+                alt="AI Assistant"
+                className="w-5 h-5 object-contain animate-[bounce_2s_ease-in-out_infinite] group-hover:animate-[spin_1.5s_linear_infinite]"
+              />
               <span className="text-xs font-medium text-primary hidden sm:inline">Ask AI</span>
             </button>
           </TooltipTrigger>
