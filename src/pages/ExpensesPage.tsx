@@ -75,7 +75,7 @@ export default function ExpensesPage() {
     setOpen(true);
   };
 
-  const filtered = expenses.filter(e => e.title.toLowerCase().includes(search.toLowerCase()));
+  const filtered = expenses.filter(e => (e.title || "").toLowerCase().includes(search.toLowerCase()));
   const totalExpenses = filtered.reduce((sum, e) => sum + Number(e.amount), 0);
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 

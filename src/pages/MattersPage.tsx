@@ -58,7 +58,7 @@ export default function MattersPage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (m: any) => { setEditId(m.id); setForm({ name: m.name, description: m.description || "", status: m.status }); setOpen(true); };
 
-  const filtered = matters.filter(m => m.name.toLowerCase().includes(search.toLowerCase()));
+  const filtered = matters.filter(m => (m.name || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   const showLoader = useMinLoader(isLoading);

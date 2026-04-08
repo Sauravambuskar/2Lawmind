@@ -62,7 +62,7 @@ export default function NotesPage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (n: any) => { setEditId(n.id); setForm({ title: n.title, content: n.content || "", case_id: n.case_id || "", client_id: n.client_id || "" }); setOpen(true); };
 
-  const filtered = notes.filter(n => n.title.toLowerCase().includes(search.toLowerCase()));
+  const filtered = notes.filter(n => (n.title || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   const showLoader = useMinLoader(isLoading);
