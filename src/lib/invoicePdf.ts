@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 
 function formatCurrency(n: number) {
   return "₹" + n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -48,7 +48,7 @@ export function downloadInvoicePdf(invoice: any) {
 
   // Table
   y = 80;
-  (doc as any).autoTable({
+  autoTable(doc, {
     startY: y,
     head: [["Description", "Amount"]],
     body: [
@@ -68,7 +68,7 @@ export function downloadInvoicePdf(invoice: any) {
   });
 
   // Notes
-  const finalY = (doc as any).lastAutoTable.finalY || y + 50;
+  const finalY = (doc as any).lastAutoTable?.finalY || y + 50;
   if (invoice.notes) {
     doc.setFontSize(10);
     doc.setFont("helvetica", "bold");
