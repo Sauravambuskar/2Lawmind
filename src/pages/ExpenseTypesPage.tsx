@@ -34,10 +34,6 @@ export default function ExpenseTypesPage() {
     },
   });
 
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
-
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {
@@ -62,6 +58,9 @@ export default function ExpenseTypesPage() {
 
   const filtered = types.filter(t => t.name.toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
 
   return (
     <div>
