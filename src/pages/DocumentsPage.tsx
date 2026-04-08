@@ -39,9 +39,6 @@ export default function DocumentsPage() {
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
   const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
-
   const saveMutation = useMutation({
     mutationFn: async () => {
       const payload = { ...form, case_id: form.case_id || null };
@@ -65,6 +62,10 @@ export default function DocumentsPage() {
     mutationFn: async (id: string) => { const { error } = await supabase.from("documents").delete().eq("id", id); if (error) throw error; },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["documents"] }); toast.success("Deleted"); },
   });
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
+
 
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (d: any) => { setEditId(d.id); setForm({ title: d.title, description: d.description || "", document_type: d.document_type || "", file_url: d.file_url || "", case_id: d.case_id || "" }); setOpen(true); };
