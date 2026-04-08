@@ -63,15 +63,13 @@ export default function DocumentsPage() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["documents"] }); toast.success("Deleted"); },
   });
 
+  const filtered = documents.filter(d => d.title.toLowerCase().includes(search.toLowerCase()));
+  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
   const showLoader = useMinLoader(isLoading);
   if (showLoader) return <PageLoader />;
 
-
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (d: any) => { setEditId(d.id); setForm({ title: d.title, description: d.description || "", document_type: d.document_type || "", file_url: d.file_url || "", case_id: d.case_id || "" }); setOpen(true); };
-
-  const filtered = documents.filter(d => d.title.toLowerCase().includes(search.toLowerCase()));
-  const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
     <div>
