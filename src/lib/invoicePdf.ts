@@ -48,7 +48,7 @@ export function downloadInvoicePdf(invoice: any) {
 
   // Table
   y = 80;
-  (doc as any).autoTable({
+  autoTable(doc, {
     startY: y,
     head: [["Description", "Amount"]],
     body: [
