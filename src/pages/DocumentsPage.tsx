@@ -38,7 +38,7 @@ export default function DocumentsPage() {
 
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
-  const showLoader = useMinLoader(isLoading);
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const payload = { ...form, case_id: form.case_id || null };
