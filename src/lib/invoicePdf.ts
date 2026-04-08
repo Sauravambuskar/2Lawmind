@@ -68,7 +68,7 @@ export function downloadInvoicePdf(invoice: any) {
   });
 
   // Notes
-  const finalY = (doc as any).lastAutoTable.finalY || y + 50;
+  const finalY = (doc as any).lastAutoTable?.finalY || y + 50;
   if (invoice.notes) {
     doc.setFontSize(10);
     doc.setFont("helvetica", "bold");
