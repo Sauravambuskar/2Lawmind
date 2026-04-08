@@ -63,7 +63,7 @@ export default function DocumentsPage() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["documents"] }); toast.success("Deleted"); },
   });
 
-  const filtered = documents.filter(d => d.title.toLowerCase().includes(search.toLowerCase()));
+  const filtered = documents.filter(d => (d.title || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
   const showLoader = useMinLoader(isLoading);
   if (showLoader) return <PageLoader />;

@@ -57,7 +57,7 @@ export default function TagsPage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (t: any) => { setEditId(t.id); setForm({ name: t.name, color: t.color || "#6366f1" }); setOpen(true); };
 
-  const filtered = tags.filter(t => t.name.toLowerCase().includes(search.toLowerCase()));
+  const filtered = tags.filter(t => (t.name || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   const showLoader = useMinLoader(isLoading);

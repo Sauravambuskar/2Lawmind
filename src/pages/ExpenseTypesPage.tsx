@@ -56,7 +56,7 @@ export default function ExpenseTypesPage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (t: any) => { setEditId(t.id); setForm({ name: t.name, description: t.description || "" }); setOpen(true); };
 
-  const filtered = types.filter(t => t.name.toLowerCase().includes(search.toLowerCase()));
+  const filtered = types.filter(t => (t.name || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   const showLoader = useMinLoader(isLoading);

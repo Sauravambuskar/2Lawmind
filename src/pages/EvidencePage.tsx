@@ -99,7 +99,7 @@ export default function EvidencePage() {
   };
 
   const filtered = evidence.filter(e =>
-    e.title.toLowerCase().includes(search.toLowerCase()) ||
+    (e.title || "").toLowerCase().includes(search.toLowerCase()) ||
     ((e as any).cases?.case_number || "").toLowerCase().includes(search.toLowerCase()) ||
     (e.evidence_type || "").toLowerCase().includes(search.toLowerCase())
   );

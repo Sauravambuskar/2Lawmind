@@ -70,7 +70,7 @@ export default function AdvicePage() {
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
   const openEdit = (a: any) => { setEditId(a.id); setForm({ subject: a.subject, description: a.description || "", client_id: a.client_id || "", case_id: a.case_id || "", status: a.status }); setOpen(true); };
 
-  const filtered = advice.filter(a => a.subject.toLowerCase().includes(search.toLowerCase()) || (a as any).clients?.name?.toLowerCase().includes(search.toLowerCase()));
+  const filtered = advice.filter(a => (a.subject || "").toLowerCase().includes(search.toLowerCase()) || (a as any).clients?.name?.toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   const showLoader = useMinLoader(isLoading);
