@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Download } from "lucide-react";
+import { Plus, Search, Pencil, Download, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -14,6 +14,7 @@ import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
+import { downloadInvoicePdf } from "@/lib/invoicePdf";
 
 const emptyForm = { invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "", status: "draft" };
 const invoiceStatuses = ["all", "draft", "sent", "paid", "overdue", "cancelled"];
@@ -146,6 +147,7 @@ export function InvoiceList({ invoices, clients, cases }: Props) {
                 <td className="py-3 px-4"><Badge variant={statusColor(inv.status) as any}>{inv.status}</Badge></td>
                 <td className="py-3 px-4 text-center">
                   <div className="flex items-center justify-center gap-1">
+                    <Button variant="ghost" size="icon" onClick={() => downloadInvoicePdf(inv)} title="Download PDF"><FileDown className="w-4 h-4 text-muted-foreground" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(inv)}><Pencil className="w-4 h-4 text-primary" /></Button>
                     <DeleteConfirm onConfirm={() => deleteMutation.mutate(inv.id)} />
                   </div>
