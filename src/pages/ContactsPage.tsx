@@ -39,10 +39,6 @@ export default function ContactsPage() {
     },
   });
 
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
-
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {
@@ -67,6 +63,9 @@ export default function ContactsPage() {
 
   const filtered = contacts.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || (c.email || "").toLowerCase().includes(search.toLowerCase()) || (c.company || "").toLowerCase().includes(search.toLowerCase()));
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
 
   return (
     <div>

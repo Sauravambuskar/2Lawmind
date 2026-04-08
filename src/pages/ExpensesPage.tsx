@@ -37,10 +37,6 @@ export default function ExpensesPage() {
     },
   });
 
-  const showLoader = useMinLoader(isLoading);
-
-  if (showLoader) return <PageLoader />;
-
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
   const saveMutation = useMutation({
@@ -82,6 +78,9 @@ export default function ExpensesPage() {
   const filtered = expenses.filter(e => e.title.toLowerCase().includes(search.toLowerCase()));
   const totalExpenses = filtered.reduce((sum, e) => sum + Number(e.amount), 0);
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
+
+  const showLoader = useMinLoader(isLoading);
+  if (showLoader) return <PageLoader />;
 
   return (
     <div>
