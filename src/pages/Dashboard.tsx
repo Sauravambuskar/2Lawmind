@@ -212,7 +212,7 @@ export default function Dashboard() {
                       <p className="text-xs text-muted-foreground">{(inv.clients as any)?.name || "No client"}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold text-destructive">${Number(inv.total).toFixed(2)}</p>
+                      <p className="text-sm font-bold text-destructive">₹{Number(inv.total).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
                       <p className="text-xs text-muted-foreground">Due {inv.due_date}</p>
                     </div>
                   </div>
