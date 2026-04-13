@@ -7,17 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageLoader } from "@/components/PageLoader";
 import { InvoiceOverview } from "@/components/invoices/InvoiceOverview";
 import { InvoiceList } from "@/components/invoices/InvoiceList";
-import { Construction } from "lucide-react";
-
-function PlaceholderTab({ title }: { title: string }) {
-  return (
-    <div className="bg-card border border-border rounded-xl p-12 flex flex-col items-center justify-center text-center">
-      <Construction className="w-10 h-10 text-muted-foreground mb-3" />
-      <h3 className="text-base font-semibold text-foreground mb-1">{title}</h3>
-      <p className="text-sm text-muted-foreground">This section is coming soon.</p>
-    </div>
-  );
-}
+import { PaymentsList } from "@/components/invoices/PaymentsList";
+import { OverduesList } from "@/components/invoices/OverduesList";
+import { ExpensesList } from "@/components/invoices/ExpensesList";
 
 export default function InvoicesPage() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -43,7 +35,11 @@ export default function InvoicesPage() {
 
   const { data: expenses = [] } = useQuery({
     queryKey: ["expenses"],
-    queryFn: async () => { const { data } = await supabase.from("expenses").select("id, amount, expense_date"); return data || []; },
+    queryFn: async () => {
+      const { data, error } = await supabase.from("expenses").select("*").order("expense_date", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
   });
 
   const showLoader = useMinLoader(isLoading);
@@ -71,15 +67,15 @@ export default function InvoicesPage() {
         </TabsContent>
 
         <TabsContent value="payments">
-          <PlaceholderTab title="Payments" />
+          <PaymentsList invoices={invoices} />
         </TabsContent>
 
         <TabsContent value="overdues">
-          <PlaceholderTab title="Payment Overdues" />
+          <OverduesList invoices={invoices} />
         </TabsContent>
 
         <TabsContent value="expenses">
-          <PlaceholderTab title="Expenses" />
+          <ExpensesList expenses={expenses} cases={cases} />
         </TabsContent>
       </Tabs>
     </div>
