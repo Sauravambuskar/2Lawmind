@@ -15,10 +15,10 @@ export function AppLayout() {
   }, [isMobile]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background font-sans text-foreground">
       {/* Mobile overlay */}
       {isMobile && mobileOpen && (
-        <div className="fixed inset-0 bg-black/50 z-30" onClick={() => setMobileOpen(false)} />
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 transition-opacity" onClick={() => setMobileOpen(false)} />
       )}
 
       <AppSidebar
@@ -29,12 +29,15 @@ export function AppLayout() {
         onMobileClose={() => setMobileOpen(false)}
       />
 
-      <div className={`transition-all duration-300 ${isMobile ? "ml-0" : collapsed ? "ml-16" : "ml-56"}`}>
+      <div className={`transition-all duration-300 ease-in-out ${isMobile ? "ml-0" : collapsed ? "ml-[64px]" : "ml-60"} flex flex-col min-h-screen`}>
         <AppHeader onToggleSidebar={() => isMobile ? setMobileOpen(!mobileOpen) : setCollapsed(!collapsed)} />
-        <main className="p-3 sm:p-6">
-          <Outlet />
+        <main className="flex-1 p-4 md:p-6 xl:p-8">
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
   );
 }
+

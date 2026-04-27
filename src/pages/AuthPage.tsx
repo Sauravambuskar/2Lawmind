@@ -9,8 +9,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Scale, Mail, Lock, User, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate } from "react-router-dom";
-import gavelImg from "@/assets/gavel-loader.png";
-
 type AuthMode = "login" | "signup" | "forgot";
 
 export default function AuthPage() {
@@ -24,13 +22,7 @@ export default function AuthPage() {
   const { toast } = useToast();
   const { session, loading: authLoading } = useAuth();
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <img src={gavelImg} alt="Loading" className="w-20 h-20 object-contain animate-bounce" />
-      </div>
-    );
-  }
+  if (authLoading) return null;
 
   if (session) {
     return <Navigate to="/" replace />;

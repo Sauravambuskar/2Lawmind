@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Download } from "lucide-react";
+import { Plus, Search, Pencil, Download, CalendarDays, Filter, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,14 +22,11 @@ import { Textarea } from "@/components/ui/textarea";
 const emptyForm = { case_id: "", hearing_date: "", court_name: "", judge_name: "", purpose: "", notes: "", status: "scheduled" };
 const hearingStatuses = ["all", "scheduled", "completed", "postponed", "cancelled"];
 
-const statusVariant = (s: string) => {
-  switch (s) {
-    case "scheduled": return "default";
-    case "completed": return "secondary";
-    case "postponed": return "outline";
-    case "cancelled": return "destructive";
-    default: return "secondary";
-  }
+const statusConfig: Record<string, { bg: string, text: string, border: string }> = {
+  "scheduled": { bg: "bg-blue-500/10", text: "text-blue-600 dark:text-blue-500", border: "border-blue-500/20" },
+  "completed": { bg: "bg-emerald-500/10", text: "text-emerald-600 dark:text-emerald-500", border: "border-emerald-500/20" },
+  "postponed": { bg: "bg-amber-500/10", text: "text-amber-600 dark:text-amber-500", border: "border-amber-500/20" },
+  "cancelled": { bg: "bg-rose-500/10", text: "text-rose-600 dark:text-rose-500", border: "border-rose-500/20" }
 };
 
 export default function HearingsPage() {
@@ -73,7 +69,7 @@ export default function HearingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["hearings"] });
       closeDialog();
-      toast.success(editId ? "Hearing updated" : "Hearing added");
+      toast.success(editId ? "Hearing updated successfully" : "Hearing scheduled successfully");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -85,7 +81,7 @@ export default function HearingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["hearings"] });
-      toast.success("Deleted");
+      toast.success("Hearing deleted");
     },
   });
 
@@ -114,94 +110,150 @@ export default function HearingsPage() {
   if (showLoader) return <PageLoader />;
 
   return (
-    <div>
-      <PageHeader title="Hearings" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Hearings" }]} />
-      <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-36"><SelectValue placeholder="Filter status" /></SelectTrigger>
-            <SelectContent>{hearingStatuses.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All Statuses" : s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
-          </Select>
-          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(h => ({ case: (h as any).cases?.case_number || "", date: h.hearing_date, court: h.court_name || "", judge: h.judge_name || "", purpose: h.purpose || "", status: h.status })), "hearings")}>
-            <Download className="w-4 h-4 mr-2" /> Export CSV
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <PageHeader title="Hearing Schedule" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Hearings" }]} />
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Button variant="outline" onClick={() => exportToCSV(filtered.map(h => ({ case: (h as any).cases?.case_number || "", date: h.hearing_date, court: h.court_name || "", judge: h.judge_name || "", purpose: h.purpose || "", status: h.status })), "hearings")} className="bg-background">
+            <Download className="w-4 h-4 mr-2" /> Export
           </Button>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search hearings..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
+          
           <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
             <DialogTrigger asChild>
-              <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Hearing</Button>
+              <Button onClick={() => { setEditId(null); setForm(emptyForm); }} className="bg-primary text-primary-foreground shadow-sm hover:shadow-md transition-all">
+                <Plus className="w-4 h-4 mr-2" /> Schedule Hearing
+              </Button>
             </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>{editId ? "Edit Hearing" : "Schedule Hearing"}</DialogTitle></DialogHeader>
-              <div className="grid gap-4 py-4">
+            <DialogContent className="max-w-lg">
+              <DialogHeader><DialogTitle className="text-xl font-bold">{editId ? "Edit Hearing" : "Schedule New Hearing"}</DialogTitle></DialogHeader>
+              <div className="grid gap-4 py-4 px-1 custom-scrollbar">
                 <div className="grid gap-2">
-                  <Label>Case *</Label>
+                  <Label className="font-semibold text-muted-foreground">Case *</Label>
                   <Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}>
-                    <SelectTrigger><SelectValue placeholder="Select case" /></SelectTrigger>
+                    <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Select case" /></SelectTrigger>
                     <SelectContent>{cases.map((c: any) => <SelectItem key={c.id} value={c.id}>{c.case_number} — {c.title}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2"><Label>Hearing Date *</Label><Input type="datetime-local" value={form.hearing_date} onChange={e => setForm(p => ({ ...p, hearing_date: e.target.value }))} /></div>
+                  <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Hearing Date *</Label><Input type="datetime-local" value={form.hearing_date} onChange={e => setForm(p => ({ ...p, hearing_date: e.target.value }))} className="bg-muted/50" /></div>
                   <div className="grid gap-2">
-                    <Label>Status</Label>
+                    <Label className="font-semibold text-muted-foreground">Status</Label>
                     <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="bg-muted/50"><SelectValue /></SelectTrigger>
                       <SelectContent>{["scheduled", "completed", "postponed", "cancelled"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2"><Label>Court Name</Label><Input value={form.court_name} onChange={e => setForm(p => ({ ...p, court_name: e.target.value }))} /></div>
-                  <div className="grid gap-2"><Label>Judge Name</Label><Input value={form.judge_name} onChange={e => setForm(p => ({ ...p, judge_name: e.target.value }))} /></div>
+                  <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Court Name</Label><Input value={form.court_name} onChange={e => setForm(p => ({ ...p, court_name: e.target.value }))} className="bg-muted/50" /></div>
+                  <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Judge Name</Label><Input value={form.judge_name} onChange={e => setForm(p => ({ ...p, judge_name: e.target.value }))} className="bg-muted/50" /></div>
                 </div>
-                <div className="grid gap-2"><Label>Purpose</Label><Input value={form.purpose} onChange={e => setForm(p => ({ ...p, purpose: e.target.value }))} /></div>
-                <div className="grid gap-2"><Label>Notes</Label><Textarea rows={3} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></div>
+                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Purpose</Label><Input value={form.purpose} onChange={e => setForm(p => ({ ...p, purpose: e.target.value }))} className="bg-muted/50" /></div>
+                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Notes</Label><Textarea rows={3} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-muted/50" /></div>
               </div>
-              <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.hearing_date || saveMutation.isPending}>
-                {saveMutation.isPending ? "Saving..." : editId ? "Update" : "Schedule Hearing"}
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.hearing_date || saveMutation.isPending} className="w-full">
+                {saveMutation.isPending ? "Saving..." : editId ? "Update Details" : "Schedule Hearing"}
               </Button>
             </DialogContent>
           </Dialog>
         </div>
+      </div>
+
+      <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden">
+        {/* Toolbar */}
+        <div className="p-4 border-b border-border bg-muted/10 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search hearings or cases..." className="pl-9 bg-background" value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 bg-background border border-input rounded-md px-3 py-2 text-sm">
+              <Filter className="w-4 h-4 text-muted-foreground" />
+              <span className="text-muted-foreground font-medium hidden sm:inline">Status:</span>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-32 h-6 border-0 p-0 focus:ring-0 shadow-none bg-transparent font-semibold"><SelectValue placeholder="Filter status" /></SelectTrigger>
+                <SelectContent>{hearingStatuses.map(s => <SelectItem key={s} value={s}>{s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Case</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Date</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Court</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Judge</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Purpose</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Status</th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground">Action</th>
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 border-b border-border text-muted-foreground">
+              <tr>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Case & Purpose</th>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Schedule Date</th>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Court Details</th>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Status</th>
+                <th className="text-right py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedItems.length === 0 ? (
-                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No hearings found</td></tr>
-              ) : paginatedItems.map(h => (
-                <tr key={h.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 text-sm font-medium">{(h as any).cases?.case_number || "—"}</td>
-                  <td className="py-3 px-4 text-sm">{format(new Date(h.hearing_date), "PPp")}</td>
-                  <td className="py-3 px-4 text-sm">{h.court_name || "—"}</td>
-                  <td className="py-3 px-4 text-sm">{h.judge_name || "—"}</td>
-                  <td className="py-3 px-4 text-sm">{h.purpose || "—"}</td>
-                  <td className="py-3 px-4"><Badge variant={statusVariant(h.status)}>{h.status.charAt(0).toUpperCase() + h.status.slice(1)}</Badge></td>
-                  <td className="py-3 px-4 text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(h)}><Pencil className="w-4 h-4 text-primary" /></Button>
-                      <DeleteConfirm onConfirm={() => deleteMutation.mutate(h.id)} />
+                <tr>
+                  <td colSpan={5} className="py-16 text-center">
+                    <div className="flex flex-col items-center justify-center">
+                      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                        <CalendarDays className="w-8 h-8 text-muted-foreground opacity-50" />
+                      </div>
+                      <p className="text-base font-semibold text-foreground">No hearings scheduled</p>
+                      <p className="text-sm text-muted-foreground mt-1 max-w-sm">There are no hearings matching your current filters. Schedule a new hearing to see it here.</p>
                     </div>
                   </td>
                 </tr>
-              ))}
+              ) : paginatedItems.map(h => {
+                const sConf = statusConfig[h.status] || statusConfig["scheduled"];
+                return (
+                  <tr key={h.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors group">
+                    <td className="py-4 px-5">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="font-mono font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded inline-block text-xs border border-border/50 w-fit">
+                          {(h as any).cases?.case_number || "No Case #"}
+                        </div>
+                        <span className="font-semibold text-foreground">{h.purpose || "—"}</span>
+                      </div>
+                    </td>
+                    <td className="py-4 px-5">
+                      <div className="flex items-start gap-2">
+                        <Clock className="w-4 h-4 text-muted-foreground mt-0.5" />
+                        <div>
+                          <p className="font-semibold text-foreground">{format(new Date(h.hearing_date), "MMM d, yyyy")}</p>
+                          <p className="text-xs text-muted-foreground">{format(new Date(h.hearing_date), "h:mm a")}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-5">
+                      <p className="text-foreground font-medium">{h.court_name || "—"}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Judge: {h.judge_name || "—"}</p>
+                    </td>
+                    <td className="py-4 px-5">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider border ${sConf.bg} ${sConf.text} ${sConf.border}`}>
+                        {h.status}
+                      </span>
+                    </td>
+                    <td className="py-4 px-5 text-right">
+                      <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(h)} className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors">
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <DeleteConfirm onConfirm={() => deleteMutation.mutate(h.id)} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
+        
+        {/* Pagination Footer */}
+        {paginatedItems.length > 0 && (
+          <div className="border-t border-border p-4 bg-muted/10">
+            <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
+          </div>
+        )}
       </div>
     </div>
   );

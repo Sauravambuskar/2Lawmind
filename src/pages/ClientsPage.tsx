@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Download, CheckCircle, Eye } from "lucide-react";
+import { Plus, Search, Pencil, Download, CheckCircle, Eye, Users } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +46,6 @@ export default function ClientsPage() {
     },
   });
 
-
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (editId) {
@@ -60,7 +59,7 @@ export default function ClientsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       closeDialog();
-      toast.success(editId ? "Client updated" : "Client added");
+      toast.success(editId ? "Client profile updated" : "Client profile added");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -70,7 +69,7 @@ export default function ClientsPage() {
       const { error } = await supabase.from("clients").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["clients"] }); toast.success("Client deleted"); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["clients"] }); toast.success("Client profile deleted"); },
   });
 
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
@@ -84,79 +83,108 @@ export default function ClientsPage() {
   if (showLoader) return <PageLoader />;
 
   return (
-    <div>
-      <PageHeader title="Client Details" breadcrumbs={[{ label: "Home", path: "/" }, { label: "Clients" }]} />
-      <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end gap-3 mb-6 flex-wrap">
-          <CSVImport table="clients" fields={["name", "email", "phone", "city", "state", "country"]} queryKey="clients" label="Import CSV" />
-          <Button variant="outline" size="sm" onClick={() => exportToCSV(filtered.map(c => ({ name: c.name, email: c.email || "", phone: c.phone || "", city: c.city || "", state: c.state || "", country: c.country || "" })), "clients")}>
-            <Download className="w-4 h-4 mr-2" /> Export CSV
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <PageHeader title="Client Directory" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Clients" }]} />
+        <div className="flex gap-2 w-full sm:w-auto">
+          <CSVImport table="clients" fields={["name", "email", "phone", "city", "state", "country"]} queryKey="clients" label="Import" />
+          <Button variant="outline" onClick={() => exportToCSV(filtered.map(c => ({ name: c.name, email: c.email || "", phone: c.phone || "", city: c.city || "", state: c.state || "", country: c.country || "" })), "clients")} className="bg-background">
+            <Download className="w-4 h-4 mr-2" /> Export
           </Button>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
+          
           <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
             <DialogTrigger asChild>
-              <Button onClick={() => { setEditId(null); setForm(emptyForm); }}><Plus className="w-4 h-4 mr-2" /> Add Client</Button>
+              <Button onClick={() => { setEditId(null); setForm(emptyForm); }} className="bg-primary text-primary-foreground shadow-sm hover:shadow-md transition-all">
+                <Plus className="w-4 h-4 mr-2" /> New Client
+              </Button>
             </DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>{editId ? "Edit Client" : "Add New Client"}</DialogTitle></DialogHeader>
-              <div className="grid gap-4 py-4">
+            <DialogContent className="max-w-lg">
+              <DialogHeader><DialogTitle className="text-xl font-bold">{editId ? "Edit Client Profile" : "Register New Client"}</DialogTitle></DialogHeader>
+              <div className="grid gap-4 py-4 px-1">
                 {fields.map(f => (
                   <div key={f.key} className="grid gap-2">
-                    <Label>{f.label}{f.required && " *"}</Label>
-                    <Input value={(form as any)[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} />
+                    <Label className="font-semibold text-muted-foreground">{f.label}{f.required && " *"}</Label>
+                    <Input value={(form as any)[f.key]} onChange={e => setForm(p => ({ ...p, [f.key]: e.target.value }))} className="bg-muted/50" />
                   </div>
                 ))}
               </div>
-              <Button onClick={() => saveMutation.mutate()} disabled={!form.name || saveMutation.isPending}>
-                {saveMutation.isPending ? "Saving..." : editId ? "Update Client" : "Add Client"}
+              <Button onClick={() => saveMutation.mutate()} disabled={!form.name || saveMutation.isPending} className="w-full">
+                {saveMutation.isPending ? "Saving..." : editId ? "Update Profile" : "Register Client"}
               </Button>
             </DialogContent>
           </Dialog>
         </div>
+      </div>
+
+      <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden">
+        {/* Toolbar */}
+        <div className="p-4 border-b border-border bg-muted/10 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search by client name or email..." className="pl-9 bg-background" value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium px-2">
+            Showing <span className="text-foreground">{paginatedItems.length}</span> of <span className="text-foreground">{totalItems}</span> clients
+          </div>
+        </div>
+
+        {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">#</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Client Profile</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Phone</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">City</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">State</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Country</th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground">Action</th>
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 border-b border-border text-muted-foreground">
+              <tr>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest w-12">#</th>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Client Profile</th>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Contact Details</th>
+                <th className="text-left py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Location</th>
+                <th className="text-right py-3.5 px-5 font-semibold text-[11px] uppercase tracking-widest">Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedItems.length === 0 ? (
-                <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No clients found</td></tr>
+                <tr>
+                  <td colSpan={5} className="py-16 text-center">
+                    <div className="flex flex-col items-center justify-center">
+                      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                        <Users className="w-8 h-8 text-muted-foreground opacity-50" />
+                      </div>
+                      <p className="text-base font-semibold text-foreground">No clients found</p>
+                      <p className="text-sm text-muted-foreground mt-1 max-w-sm">There are no client profiles matching your search criteria. You can add a new client to get started.</p>
+                    </div>
+                  </td>
+                </tr>
               ) : paginatedItems.map((client, i) => (
-                <tr key={client.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                  <td className="py-3 px-4 text-sm">{startIndex + i + 1}</td>
-                  <td className="py-3 px-4">
+                <tr key={client.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors group">
+                  <td className="py-4 px-5 text-muted-foreground font-mono">{startIndex + i + 1}</td>
+                  <td className="py-4 px-5">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-sm font-bold text-primary shadow-sm">
                         {client.name.charAt(0).toUpperCase()}
                       </div>
                       <div>
-                        <div className="flex items-center gap-1">
-                          <span className="text-sm font-medium">{client.name}</span>
-                          <CheckCircle className="w-3.5 h-3.5 text-stat-green" />
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-foreground">{client.name}</span>
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
                         </div>
-                        <span className="text-xs text-muted-foreground">{client.email}</span>
+                        <span className="text-xs text-muted-foreground mt-0.5">{client.email || <span className="italic opacity-50">No email</span>}</span>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-sm">{client.phone}</td>
-                  <td className="py-3 px-4 text-sm">{client.city}</td>
-                  <td className="py-3 px-4 text-sm">{client.state}</td>
-                  <td className="py-3 px-4 text-sm">{client.country}</td>
-                  <td className="py-3 px-4 text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => navigate(`/clients/${client.id}`)} title="View Client"><Eye className="w-4 h-4 text-primary" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(client)}><Pencil className="w-4 h-4 text-primary" /></Button>
+                  <td className="py-4 px-5">
+                    <p className="font-medium text-foreground">{client.phone || "—"}</p>
+                  </td>
+                  <td className="py-4 px-5">
+                    <p className="text-foreground font-medium">{client.city || "—"}</p>
+                    <p className="text-xs text-muted-foreground">{[client.state, client.country].filter(Boolean).join(", ") || "—"}</p>
+                  </td>
+                  <td className="py-4 px-5 text-right">
+                    <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" onClick={() => navigate(`/clients/${client.id}`)} title="View Client Dashboard" className="h-8 w-8 hover:bg-blue-500/10 hover:text-blue-500 transition-colors">
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(client)} className="h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors">
+                        <Pencil className="w-4 h-4" />
+                      </Button>
                       <DeleteConfirm onConfirm={() => deleteMutation.mutate(client.id)} />
                     </div>
                   </td>
@@ -165,7 +193,13 @@ export default function ClientsPage() {
             </tbody>
           </table>
         </div>
-        <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
+        
+        {/* Pagination Footer */}
+        {paginatedItems.length > 0 && (
+          <div className="border-t border-border p-4 bg-muted/10">
+            <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
+          </div>
+        )}
       </div>
     </div>
   );

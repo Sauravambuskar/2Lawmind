@@ -14,7 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"Clash Grotesk"', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'],
+        serif: ['"EB Garamond"', 'Georgia', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",

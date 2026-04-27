@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Search } from "lucide-react";
+import { Search, FileText, Wallet, Receipt, Clock, AlertCircle, ArrowUpRight, ArrowDownRight, CalendarDays } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { subDays, subMonths, subYears, isAfter } from "date-fns";
@@ -72,85 +72,119 @@ export function InvoiceOverview({ invoices, expenses }: Props) {
   }, [filteredInvoices, search]);
 
   const statCards = [
-    { label: "PERIOD", value: periodOptions.find(p => p.value === period)?.label || "", isSelect: true },
-    { label: "INVOICE(S) RAISED", value: String(stats.raised) },
-    { label: "INVOICE AMOUNT", value: formatCurrency(stats.invoiceAmount) },
-    { label: "PAYMENT RECEIVED", value: formatCurrency(stats.paymentReceived) },
-    { label: "TOTAL EXPENSES", value: formatCurrency(stats.totalExpenses) },
-    { label: "PAYMENT DUE", value: formatCurrency(stats.paymentDue) },
-    { label: "PAYMENT OVERDUE", value: formatCurrency(stats.paymentOverdue), highlight: stats.paymentOverdue > 0 },
+    { label: "Total Invoiced", value: formatCurrency(stats.invoiceAmount), icon: FileText, color: "text-blue-500", bg: "bg-blue-500/10", border: "border-blue-500/20" },
+    { label: "Payment Received", value: formatCurrency(stats.paymentReceived), icon: Wallet, color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
+    { label: "Payment Due", value: formatCurrency(stats.paymentDue), icon: Clock, color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/20" },
+    { label: "Payment Overdue", value: formatCurrency(stats.paymentOverdue), icon: AlertCircle, color: "text-rose-500", bg: "bg-rose-500/10", border: "border-rose-500/20", highlight: stats.paymentOverdue > 0 },
+    { label: "Total Expenses", value: formatCurrency(stats.totalExpenses), icon: Receipt, color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-500/20" },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Summary stat cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+    <div className="space-y-8 animate-in fade-in duration-500">
+      {/* Top Controls Area */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card border border-border shadow-sm rounded-xl p-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-primary/10 rounded-lg">
+            <CalendarDays className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Billing Period</h3>
+            <p className="text-xs text-muted-foreground">Select the timeframe for your financial overview.</p>
+          </div>
+        </div>
+        <Select value={period} onValueChange={setPeriod}>
+          <SelectTrigger className="w-48 shadow-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {periodOptions.map(p => (
+              <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Summary Stat Cards - Grid Layout Upgrade */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {statCards.map((card, i) => (
           <div
             key={i}
-            className={`bg-card border rounded-lg p-4 text-center ${card.highlight ? "border-destructive bg-destructive/5" : "border-border"}`}
+            className={`relative overflow-hidden bg-card border shadow-sm rounded-xl p-5 transition-all hover:shadow-md ${card.highlight ? "ring-1 ring-rose-500/50" : card.border}`}
           >
-            <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase mb-2">
-              {card.label}
-            </p>
-            {card.isSelect ? (
-              <Select value={period} onValueChange={setPeriod}>
-                <SelectTrigger className="h-8 text-sm border-border">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {periodOptions.map(p => (
-                    <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <p className={`text-lg font-bold ${card.highlight ? "text-destructive" : "text-foreground"}`}>
-                {card.value}
-              </p>
-            )}
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase mb-1">
+                  {card.label}
+                </p>
+                <p className={`text-2xl font-bold tracking-tight ${card.highlight ? "text-rose-600 dark:text-rose-400" : "text-foreground"}`}>
+                  {card.value}
+                </p>
+              </div>
+              <div className={`p-2.5 rounded-xl ${card.bg}`}>
+                <card.icon className={`w-5 h-5 ${card.color}`} strokeWidth={2.5} />
+              </div>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Client-wise table */}
-      <div className="bg-card border border-border rounded-xl p-6">
-        <div className="flex items-center justify-end mb-4">
+      {/* Client-wise Table */}
+      <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden">
+        <div className="p-5 border-b border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-semibold text-foreground">Client Revenue Breakdown</h3>
+            <p className="text-xs text-muted-foreground mt-1">Detailed view of invoicing and receipts per client.</p>
+          </div>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Search clients..."
-              className="pl-9 w-64"
+              className="pl-9 w-full sm:w-64 bg-background shadow-sm"
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Name</th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground">No. of Cases</th>
-                <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">Invoice Amount (₹)</th>
-                <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground">Amount Received (₹)</th>
+              <tr className="border-b border-border bg-muted/30">
+                <th className="text-left py-4 px-6 font-semibold text-muted-foreground">Client Name</th>
+                <th className="text-center py-4 px-6 font-semibold text-muted-foreground">Active Cases</th>
+                <th className="text-right py-4 px-6 font-semibold text-muted-foreground">Total Invoiced</th>
+                <th className="text-right py-4 px-6 font-semibold text-muted-foreground">Amount Received</th>
               </tr>
             </thead>
             <tbody>
               {clientSummary.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-muted-foreground">No data found</td>
+                  <td colSpan={4} className="py-12 text-center text-muted-foreground">
+                    <div className="flex flex-col items-center gap-2">
+                      <FileText className="w-8 h-8 text-muted-foreground/30" />
+                      <p>No revenue data found for this period</p>
+                    </div>
+                  </td>
                 </tr>
               ) : (
                 clientSummary.map((c, i) => (
-                  <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
-                    <td className="py-3 px-4 text-sm font-medium flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-primary/15 flex items-center justify-center text-[10px] text-primary font-bold">⊕</span>
-                      {c.name}
+                  <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                    <td className="py-4 px-6 font-medium flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-primary font-bold shadow-sm">
+                        {c.name.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="text-foreground">{c.name}</span>
                     </td>
-                    <td className="py-3 px-4 text-sm text-center">{c.cases.size}</td>
-                    <td className="py-3 px-4 text-sm text-right">{c.invoiceAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
-                    <td className="py-3 px-4 text-sm text-right">{c.amountReceived.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
+                    <td className="py-4 px-6 text-center">
+                      <span className="inline-flex items-center justify-center bg-muted px-2.5 py-0.5 rounded-full text-xs font-medium text-muted-foreground">
+                        {c.cases.size} {c.cases.size === 1 ? 'Case' : 'Cases'}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6 text-right font-medium text-foreground">
+                      {c.invoiceAmount.toLocaleString("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 })}
+                    </td>
+                    <td className="py-4 px-6 text-right font-medium text-emerald-600 dark:text-emerald-400">
+                      {c.amountReceived.toLocaleString("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 })}
+                    </td>
                   </tr>
                 ))
               )}

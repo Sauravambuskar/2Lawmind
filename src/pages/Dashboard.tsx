@@ -1,5 +1,5 @@
-import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock, AlertTriangle, CalendarClock } from "lucide-react";
-import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar } from "recharts";
+import { TrendingUp, Users, UserPlus, Eye, Plus, FileText, Phone, Image, Clock, AlertTriangle, CalendarClock, BriefcaseBusiness, CheckCircle2, AlertCircle, ChevronRight, Scale } from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar, CartesianGrid } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -126,19 +126,19 @@ export default function Dashboard() {
   });
 
   const stats = [
-    { label: "Total Cases", value: caseCounts?.total ?? 0, users: clientCount, color: "bg-stat-orange" },
-    { label: "Open Cases", value: caseCounts?.open ?? 0, users: clientCount, color: "bg-stat-green" },
-    { label: "Closed Cases", value: caseCounts?.closed ?? 0, users: clientCount, color: "bg-stat-purple" },
-    { label: "Pending Cases", value: caseCounts?.pending ?? 0, users: clientCount, color: "bg-stat-violet" },
+    { label: "Total Cases", value: caseCounts?.total ?? 0, users: clientCount, icon: BriefcaseBusiness, color: "text-blue-500", bg: "bg-blue-500/10" },
+    { label: "Open Cases", value: caseCounts?.open ?? 0, users: clientCount, icon: Clock, color: "text-amber-500", bg: "bg-amber-500/10" },
+    { label: "Closed Cases", value: caseCounts?.closed ?? 0, users: clientCount, icon: CheckCircle2, color: "text-emerald-500", bg: "bg-emerald-500/10" },
+    { label: "Pending Cases", value: caseCounts?.pending ?? 0, users: clientCount, icon: AlertCircle, color: "text-purple-500", bg: "bg-purple-500/10" },
   ];
 
   const pieData = caseCounts && caseCounts.total > 0
     ? [
-        { name: "Open", value: Math.round((caseCounts.open / caseCounts.total) * 100), color: "hsl(210, 70%, 55%)" },
-        { name: "Closed", value: Math.round((caseCounts.closed / caseCounts.total) * 100), color: "hsl(30, 90%, 60%)" },
-        { name: "Pending", value: Math.round((caseCounts.pending / caseCounts.total) * 100), color: "hsl(45, 90%, 55%)" },
+        { name: "Open", value: Math.round((caseCounts.open / caseCounts.total) * 100), color: "#3b82f6" },
+        { name: "Closed", value: Math.round((caseCounts.closed / caseCounts.total) * 100), color: "#10b981" },
+        { name: "Pending", value: Math.round((caseCounts.pending / caseCounts.total) * 100), color: "#f59e0b" },
       ]
-    : [{ name: "No Data", value: 100, color: "hsl(230, 15%, 85%)" }];
+    : [{ name: "No Data", value: 100, color: "hsl(var(--muted))" }];
 
   const quickActions = [
     { label: "Add Client", icon: UserPlus, path: "/clients" },
@@ -146,9 +146,9 @@ export default function Dashboard() {
     { label: "Add User", icon: UserPlus, path: "/staff/users" },
     { label: "View Report", icon: FileText, path: "/invoices" },
     { label: "View Profile", icon: Eye, path: "/clients" },
-    { label: "Create New Case", icon: Plus, path: "/cases" },
-    { label: "View Documents", icon: Phone, path: "/documents" },
-    { label: "View Expenses", icon: Image, path: "/expenses" },
+    { label: "Create Case", icon: Plus, path: "/cases" },
+    { label: "Documents", icon: FileText, path: "/documents" },
+    { label: "Expenses", icon: Image, path: "/expenses" },
   ];
 
   const greeting = (() => {
@@ -161,59 +161,81 @@ export default function Dashboard() {
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "User";
 
   return (
-    <div className="space-y-6">
-      {/* Welcome */}
-      <div className="bg-card border border-border rounded-xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">{greeting}, {displayName}!</h2>
-          <p className="text-sm text-muted-foreground mt-1">Here's an overview of your legal practice today.</p>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={() => navigate("/cases")} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
-            New Case
-          </button>
-          <button onClick={() => navigate("/clients")} className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
-            Add Client
-          </button>
+    <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Welcome Banner */}
+      <div className="relative overflow-hidden bg-card border border-border shadow-sm rounded-2xl p-8">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wider">Dashboard</span>
+            </div>
+            <h2 className="text-3xl font-bold text-foreground tracking-tight">{greeting}, {displayName}</h2>
+            <p className="text-muted-foreground mt-1.5 text-base max-w-lg">Here's a comprehensive overview of your legal practice's performance and upcoming agenda.</p>
+          </div>
+          <div className="flex gap-3">
+            <button onClick={() => navigate("/cases")} className="px-5 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold shadow-sm hover:shadow-md hover:bg-primary/90 transition-all flex items-center gap-2">
+              <Plus className="w-4 h-4" /> New Case
+            </button>
+            <button onClick={() => navigate("/clients")} className="px-5 py-2.5 bg-background border border-input text-foreground rounded-lg text-sm font-semibold shadow-sm hover:bg-muted transition-all flex items-center gap-2">
+              <UserPlus className="w-4 h-4" /> Add Client
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Alerts */}
+      {/* Alerts Row */}
       {(upcomingHearings.length > 0 || overdueInvoices.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {upcomingHearings.length > 0 && (
-            <div className="bg-card border border-stat-orange/30 rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                <CalendarClock className="w-4 h-4 text-stat-orange" /> Upcoming Hearings
-              </h3>
-              <div className="space-y-2">
+            <div className="bg-card border border-amber-500/20 shadow-sm rounded-xl p-5 overflow-hidden relative">
+              <div className="absolute left-0 top-0 w-1 h-full bg-amber-500" />
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <div className="p-1.5 bg-amber-500/10 rounded-md"><CalendarClock className="w-4 h-4 text-amber-600 dark:text-amber-500" /></div>
+                  Upcoming Hearings
+                </h3>
+                <button onClick={() => navigate("/hearings")} className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center">
+                  View all <ChevronRight className="w-3 h-3 ml-0.5" />
+                </button>
+              </div>
+              <div className="space-y-3">
                 {upcomingHearings.map((h: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                  <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors border border-border/50">
                     <div>
-                      <p className="text-sm font-medium text-foreground">{h.purpose || (h.cases as any)?.title || "Hearing"}</p>
-                      <p className="text-xs text-muted-foreground">{h.court_name || "Court TBD"}</p>
+                      <p className="text-sm font-semibold text-foreground line-clamp-1">{h.purpose || (h.cases as any)?.title || "Hearing"}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{h.court_name || "Court TBD"}</p>
                     </div>
-                    <span className="text-xs font-medium text-stat-orange">{format(new Date(h.hearing_date), "MMM d, h:mm a")}</span>
+                    <span className="text-xs font-semibold text-amber-600 dark:text-amber-500 bg-amber-500/10 px-2.5 py-1 rounded-md whitespace-nowrap">
+                      {format(new Date(h.hearing_date), "MMM d, h:mm a")}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           )}
           {overdueInvoices.length > 0 && (
-            <div className="bg-card border border-destructive/30 rounded-xl p-5">
-              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-destructive" /> Overdue Invoices
-              </h3>
-              <div className="space-y-2">
+            <div className="bg-card border border-rose-500/20 shadow-sm rounded-xl p-5 overflow-hidden relative">
+               <div className="absolute left-0 top-0 w-1 h-full bg-rose-500" />
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <div className="p-1.5 bg-rose-500/10 rounded-md"><AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-500" /></div>
+                  Overdue Invoices
+                </h3>
+                <button onClick={() => navigate("/invoices")} className="text-xs font-medium text-muted-foreground hover:text-foreground flex items-center">
+                  View all <ChevronRight className="w-3 h-3 ml-0.5" />
+                </button>
+              </div>
+              <div className="space-y-3">
                 {overdueInvoices.map((inv: any, i: number) => (
-                  <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                  <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors border border-border/50">
                     <div>
-                      <p className="text-sm font-medium text-foreground">#{inv.invoice_number}</p>
-                      <p className="text-xs text-muted-foreground">{(inv.clients as any)?.name || "No client"}</p>
+                      <p className="text-sm font-semibold text-foreground">#{inv.invoice_number}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{(inv.clients as any)?.name || "No client"}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-bold text-destructive">₹{Number(inv.total).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</p>
-                      <p className="text-xs text-muted-foreground">Due {inv.due_date}</p>
+                      <p className="text-sm font-bold text-rose-600 dark:text-rose-500">₹{Number(inv.total).toLocaleString("en-IN", { minimumFractionDigits: 0 })}</p>
+                      <p className="text-[10px] uppercase font-semibold text-rose-500/70 mt-0.5">Due {inv.due_date}</p>
                     </div>
                   </div>
                 ))}
@@ -223,126 +245,183 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Stats Cards */}
+      {/* KPI Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map(stat => (
-          <div key={stat.label} className={`${stat.color} rounded-xl p-5 text-secondary-foreground relative overflow-hidden`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium opacity-90">{stat.label}</span>
-              <TrendingUp className="w-5 h-5 opacity-70" />
-            </div>
-            <div className="flex items-end justify-between">
-              <span className="text-4xl font-bold">{stat.value}</span>
-              <div className="flex items-center gap-1 text-sm opacity-80">
-                <Users className="w-4 h-4" />
-                <span>{stat.users}</span>
+          <div key={stat.label} className="bg-card border border-border shadow-sm rounded-xl p-5 hover:shadow-md transition-all group">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest mb-1">{stat.label}</p>
+                <h3 className="text-3xl font-bold text-foreground tracking-tight">{stat.value}</h3>
+              </div>
+              <div className={`p-2.5 rounded-xl ${stat.bg} group-hover:scale-110 transition-transform`}>
+                <stat.icon className={`w-5 h-5 ${stat.color}`} strokeWidth={2.5} />
               </div>
             </div>
+            <div className="flex items-center text-xs text-muted-foreground font-medium">
+              <Users className="w-3.5 h-3.5 mr-1.5 opacity-70" />
+              <span>{stat.users} associated clients</span>
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {quickActions.map(action => (
-          <button
-            key={action.label}
-            onClick={() => navigate(action.path)}
-            className="flex items-center gap-4 bg-card border border-border rounded-xl px-5 py-4 hover:border-primary/30 hover:shadow-sm transition-all text-left"
-          >
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <action.icon className="w-5 h-5 text-primary" />
+      {/* Main Charts & Quick Actions Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Left Column: Charts */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Advice Analytics */}
+          <div className="bg-card border border-border shadow-sm rounded-xl p-6">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">Advice Trajectory</h3>
+                <p className="text-xs text-muted-foreground mt-1">Monthly legal advice provided over time.</p>
+              </div>
+              <div className="text-right">
+                <span className="text-2xl font-bold text-foreground">{adviceStats?.thisMonth ?? 0}</span>
+                <p className="text-xs font-semibold text-emerald-500 uppercase tracking-wider mt-0.5">This Month</p>
+              </div>
             </div>
-            <span className="text-sm font-medium text-foreground">{action.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Hearings */}
-        <div className="bg-stat-purple rounded-xl p-5 text-secondary-foreground">
-          <h3 className="text-lg font-semibold">Total Hearings</h3>
-          <p className="text-3xl font-bold mt-1">{hearingData?.total ?? 0}</p>
-          <div className="mt-4 pt-4 border-t border-secondary-foreground/20">
-            <h4 className="font-semibold">Today's Hearings</h4>
-            <p className="text-sm opacity-80 mt-1">
-              {hearingData?.today ? `${hearingData.today} hearing(s) today` : "No hearing for today"}
-            </p>
-          </div>
-        </div>
-
-        {/* Case Status Pie */}
-        <div className="bg-card border border-border rounded-xl p-5">
-          <h3 className="text-base font-semibold text-foreground mb-4">Current Case Status</h3>
-          <div className="h-48">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ name, value }) => `${name} ${value}%`}>
-                  {pieData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Advice + Cases */}
-        <div className="space-y-4">
-          <div className="bg-stat-purple rounded-xl p-4 text-secondary-foreground">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-semibold">Advice Per Month</h3>
-              <span className="text-sm">{adviceStats?.thisMonth ?? 0} this month</span>
-            </div>
-            <div className="h-20">
+            <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={adviceStats?.chart || []}>
-                  <Line type="monotone" dataKey="value" stroke="white" strokeWidth={2} dot={{ r: 3, fill: "white" }} />
-                  <XAxis dataKey="month" tick={{ fill: "white", fontSize: 10 }} axisLine={false} tickLine={false} />
+                <LineChart data={adviceStats?.chart || []} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} dy={10} />
+                  <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                    itemStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
+                  />
+                  <Line type="monotone" dataKey="value" name="Advice Given" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ r: 4, fill: "hsl(var(--primary))", strokeWidth: 2, stroke: "hsl(var(--background))" }} activeDot={{ r: 6 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            <div className="flex justify-between mt-2 text-sm">
-              <div><span className="font-bold">{adviceStats?.total ?? 0}</span> Total Advice</div>
-              <div><span className="font-bold">{adviceStats?.thisMonth ?? 0}</span> This Month</div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Case Status Distribution */}
+            <div className="bg-card border border-border shadow-sm rounded-xl p-6">
+              <h3 className="text-sm font-semibold text-foreground mb-1">Case Status</h3>
+              <p className="text-xs text-muted-foreground mb-4">Distribution of current cases.</p>
+              <div className="h-48 relative">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={75} paddingAngle={4} dataKey="value" stroke="none">
+                      {pieData.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }} itemStyle={{ fontWeight: 600 }} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-2xl font-bold text-foreground">{caseCounts?.total || 0}</span>
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase">Total</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Cases Growth */}
+            <div className="bg-card border border-border shadow-sm rounded-xl p-6">
+              <h3 className="text-sm font-semibold text-foreground mb-1">Cases Created</h3>
+              <p className="text-xs text-muted-foreground mb-4">Monthly case intake volume.</p>
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={casesChart || []} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="month" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} dy={10} />
+                    <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }} />
+                    <Bar dataKey="value" name="Cases" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={40} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Actions & Activity */}
+        <div className="space-y-6">
+          
+          {/* Quick Actions Panel */}
+          <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden">
+            <div className="p-5 border-b border-border bg-muted/20">
+              <h3 className="text-sm font-semibold text-foreground">Quick Access</h3>
+            </div>
+            <div className="grid grid-cols-2 p-2">
+              {quickActions.map(action => (
+                <button
+                  key={action.label}
+                  onClick={() => navigate(action.path)}
+                  className="flex flex-col items-center justify-center gap-2 p-4 rounded-lg hover:bg-muted/50 transition-colors text-center group"
+                >
+                  <div className="w-10 h-10 rounded-full bg-primary/5 group-hover:bg-primary/10 flex items-center justify-center transition-colors">
+                    <action.icon className="w-4 h-4 text-primary" />
+                  </div>
+                  <span className="text-xs font-medium text-foreground">{action.label}</span>
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="bg-card border border-border rounded-xl p-4">
-            <h3 className="text-sm font-semibold text-foreground mb-2">Cases Per Month ↑</h3>
-            <div className="h-20">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={casesChart || []}>
-                  <Bar dataKey="value" fill="hsl(145, 60%, 45%)" radius={[2, 2, 0, 0]} />
-                  <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                </BarChart>
-              </ResponsiveContainer>
+          {/* Hearing Summary Card */}
+          <div className="bg-gradient-to-br from-primary to-blue-700 rounded-xl p-6 text-primary-foreground shadow-md relative overflow-hidden">
+            <div className="absolute right-0 top-0 opacity-10 translate-x-1/4 -translate-y-1/4">
+               <Scale className="w-32 h-32" />
+            </div>
+            <div className="relative z-10">
+              <h3 className="text-sm font-semibold text-primary-foreground/80 uppercase tracking-widest mb-1">Hearings Overview</h3>
+              <p className="text-4xl font-bold mt-2">{hearingData?.total ?? 0}</p>
+              
+              <div className="mt-6 pt-5 border-t border-primary-foreground/20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h4 className="text-sm font-semibold">Today's Docket</h4>
+                    <p className="text-xs opacity-80 mt-1">
+                      {hearingData?.today ? `${hearingData.today} hearing(s) scheduled` : "No hearings scheduled"}
+                    </p>
+                  </div>
+                  <div className="w-10 h-10 rounded-full bg-primary-foreground/20 flex items-center justify-center backdrop-blur-sm">
+                    <Scale className="w-5 h-5" />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+
+          {/* Recent Activity */}
+          {recentActivity.length > 0 && (
+            <div className="bg-card border border-border shadow-sm rounded-xl p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-primary" /> Recent Activity
+              </h3>
+              <div className="space-y-4">
+                {recentActivity.map((item, i) => (
+                  <div key={i} className="flex gap-3 relative">
+                    {i !== recentActivity.length - 1 && (
+                      <div className="absolute left-1.5 top-6 bottom-[-16px] w-[2px] bg-border" />
+                    )}
+                    <div className="w-3 h-3 rounded-full bg-primary ring-4 ring-primary/20 mt-1.5 shrink-0 z-10" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-foreground leading-snug">{item.label}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-primary">{item.type}</span>
+                        <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                          • {formatDistanceToNow(new Date(item.time), { addSuffix: true })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => navigate("/cases")} className="w-full mt-5 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted rounded-md transition-colors">
+                View Full History
+              </button>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Recent Activity */}
-      {recentActivity.length > 0 && (
-        <div className="bg-card border border-border rounded-xl p-5">
-          <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-primary" /> Recent Activity
-          </h3>
-          <div className="space-y-3">
-            {recentActivity.map((item, i) => (
-              <div key={i} className="flex items-center justify-between py-2 border-b border-border last:border-0">
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-medium px-2 py-1 rounded-full bg-primary/10 text-primary">{item.type}</span>
-                  <span className="text-sm text-foreground">{item.label}</span>
-                </div>
-                <span className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(item.time), { addSuffix: true })}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { getRoleLabel, getRoleBadge, getRoleDot } from "@/hooks/useRole";
 import {
-  Home, Users, UserCheck, MessageSquare, Briefcase, Calendar,
-  FileText, Receipt, File, DollarSign, ChevronDown, ChevronRight,
-  Scale, Phone, StickyNote, Settings, Layers, Tag, ListChecks,
-  BarChart3, User, X
+  Home, Users, UserCheck, MessageSquare,
+  Calendar, FileText, Receipt, File, DollarSign,
+  ChevronDown, ChevronRight, Scale, Phone, StickyNote,
+  Settings, BarChart3, User, X, BriefcaseBusiness
 } from "lucide-react";
 
 const navSections = [
@@ -19,26 +21,26 @@ const navSections = [
     ],
   },
   {
-    title: "Business Management",
+    title: "Practice",
     items: [
-      { label: "Client", icon: UserCheck, path: "/clients" },
-      { label: "Advocate", icon: Scale, path: "/advocates" },
+      { label: "Clients", icon: UserCheck, path: "/clients" },
+      { label: "Advocates", icon: Scale, path: "/advocates" },
       { label: "Advice", icon: MessageSquare, path: "/advice" },
-      { label: "Cases", icon: Briefcase, path: "/cases" },
-      { label: "Hearing", icon: Calendar, path: "/hearings" },
+      { label: "Cases", icon: BriefcaseBusiness, path: "/cases" },
+      { label: "Hearings", icon: Calendar, path: "/hearings" },
       { label: "Evidence", icon: FileText, path: "/evidence" },
-      { label: "Invoice", icon: Receipt, path: "/invoices" },
-      { label: "Document", icon: File, path: "/documents" },
-      { label: "Expense", icon: DollarSign, path: "/expenses" },
+      { label: "Invoices", icon: Receipt, path: "/invoices" },
+      { label: "Documents", icon: File, path: "/documents" },
+      { label: "Expenses", icon: DollarSign, path: "/expenses" },
       { label: "Contacts", icon: Phone, path: "/contacts" },
       { label: "Notes", icon: StickyNote, path: "/notes" },
     ],
   },
   {
-    title: "System Setup",
+    title: "Administration",
     items: [
       {
-        label: "Master", icon: Settings, path: "/setup",
+        label: "Master Setup", icon: Settings, path: "/setup",
         children: [
           { label: "Matter", path: "/setup/matters" },
           { label: "Tag", path: "/setup/tags" },
@@ -59,9 +61,156 @@ interface AppSidebarProps {
   onMobileClose?: () => void;
 }
 
+function SectionLabel({ title, collapsed }: { title: string; collapsed?: boolean }) {
+  if (collapsed) {
+    return <div className="my-3 mx-auto w-5 h-px bg-slate-600/60" />;
+  }
+  return (
+    <div className="flex items-center gap-2.5 px-3 mt-3 mb-1.5">
+      <div className="h-px flex-1 bg-slate-600/50" />
+      <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">
+        {title}
+      </span>
+      <div className="h-px flex-1 bg-slate-600/50" />
+    </div>
+  );
+}
+
+function NavItems({
+  collapsed = false,
+  onNavClick,
+  isActive,
+  expandedItems,
+  toggleExpand,
+}: {
+  collapsed?: boolean;
+  onNavClick?: () => void;
+  isActive: (path: string) => boolean;
+  expandedItems: string[];
+  toggleExpand: (label: string) => void;
+}) {
+  const { profile } = useAuth();
+  const role = profile?.role ?? 'agent';
+  const isAdminOrAbove = role === 'admin' || role === 'super_admin';
+
+  const activeCls = "bg-amber-400/[0.15] text-amber-300";
+  const regularCls = "text-slate-300 hover:bg-white/10 hover:text-white";
+
+  return (
+    <>
+      {navSections.map(section => (
+        <div key={section.title}>
+          <SectionLabel title={section.title} collapsed={collapsed} />
+          <div className="space-y-0.5 px-2">
+            {section.items.filter(item => {
+              if (item.label === 'Staff Management') return isAdminOrAbove;
+              return true;
+            }).map(item => (
+              <div key={item.label} className="relative">
+                {item.children ? (
+                  <>
+                    <button
+                      onClick={() => toggleExpand(item.label)}
+                      title={collapsed ? item.label : undefined}
+                      className={`w-full flex items-center ${collapsed ? "justify-center px-2" : "justify-between px-3"} py-2 rounded-md text-[12.5px] transition-colors duration-150 group ${isActive(item.path) ? activeCls : regularCls}`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <item.icon className={`w-[15px] h-[15px] shrink-0 ${isActive(item.path) ? "text-amber-400" : "text-slate-400 group-hover:text-white"}`} />
+                        {!collapsed && <span className="whitespace-nowrap">{item.label}</span>}
+                      </div>
+                      {!collapsed && (
+                        expandedItems.includes(item.label)
+                          ? <ChevronDown className="w-3 h-3 text-slate-400" />
+                          : <ChevronRight className="w-3 h-3 text-slate-400" />
+                      )}
+                    </button>
+                    {!collapsed && expandedItems.includes(item.label) && (
+                      <div className="ml-[30px] mt-0.5 mb-1 pl-3 border-l border-slate-600/40 space-y-0.5">
+                        {item.children.map(child => (
+                          <Link key={child.path} to={child.path} onClick={onNavClick}
+                            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[12px] transition-colors whitespace-nowrap ${
+                              isActive(child.path)
+                                ? "text-amber-300"
+                                : "text-slate-300 hover:text-white hover:bg-white/10"
+                            }`}>
+                            <span className={`w-1 h-1 rounded-full shrink-0 ${isActive(child.path) ? "bg-amber-400" : "bg-slate-500"}`} />
+                            {child.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <Link to={item.path} onClick={onNavClick}
+                    title={collapsed ? item.label : undefined}
+                    className={`group flex items-center ${collapsed ? "justify-center px-2" : "px-3 gap-2.5"} py-2 rounded-md text-[12.5px] transition-colors duration-150 ${isActive(item.path) ? activeCls : regularCls}`}>
+                    {isActive(item.path) && (
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[22px] bg-amber-400 rounded-r-full" />
+                    )}
+                    <item.icon className={`w-[15px] h-[15px] shrink-0 ${isActive(item.path) ? "text-amber-400" : "text-slate-400 group-hover:text-white"}`} />
+                    {!collapsed && <span className="whitespace-nowrap">{item.label}</span>}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function SidebarLogo({ collapsed }: { collapsed?: boolean }) {
+  return (
+    <div className={`flex items-center ${collapsed ? "justify-center px-4" : "gap-3 px-5"} h-16 border-b border-amber-400/[0.15]`}>
+      <div className="w-7 h-7 rounded-sm bg-gradient-to-br from-amber-400 to-amber-600 flex shrink-0 items-center justify-center shadow-sm shadow-amber-600/40">
+        <Scale className="w-3.5 h-3.5 text-[hsl(222,42%,10%)]" strokeWidth={2.5} />
+      </div>
+      {!collapsed && (
+        <div className="overflow-hidden">
+          <span className="font-serif text-slate-100 text-[13.5px] font-medium uppercase tracking-[0.26em] block leading-none whitespace-nowrap">
+            Lawmind
+          </span>
+          <span className="text-[9px] text-amber-400/80 tracking-[0.15em] uppercase font-medium leading-none mt-1 block whitespace-nowrap">
+            Legal Practice Software
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SidebarFooter({ collapsed }: { collapsed?: boolean }) {
+  const { profile } = useAuth();
+  const role = profile?.role ?? 'agent';
+
+  return (
+    <div className={`border-t border-slate-600/30 py-3 ${collapsed ? "px-2 flex flex-col items-center gap-2" : "px-4 flex items-center gap-2.5"}`}>
+      {collapsed ? (
+        <>
+          <div className={`w-2 h-2 rounded-full ${getRoleDot(role)}`} />
+          <Scale className="w-3.5 h-3.5 text-slate-600" />
+        </>
+      ) : (
+        <>
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] text-slate-300 font-medium truncate leading-none">
+              {profile?.full_name || 'User'}
+            </p>
+            <span className={`inline-flex items-center gap-1 text-[9px] font-semibold mt-1 px-1.5 py-0.5 rounded border ${getRoleBadge(role)}`}>
+              <span className={`w-1 h-1 rounded-full ${getRoleDot(role)}`} />
+              {getRoleLabel(role)}
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClose }: AppSidebarProps) {
   const location = useLocation();
-  const [expandedItems, setExpandedItems] = useState<string[]>(["Staff Management", "Master"]);
+  const [expandedItems, setExpandedItems] = useState<string[]>(["Staff Management", "Master Setup"]);
 
   const toggleExpand = (label: string) => {
     setExpandedItems(prev =>
@@ -71,138 +220,30 @@ export function AppSidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobile
 
   const isActive = (path: string) => location.pathname === path;
 
-  const handleNavClick = () => {
-    if (isMobile && onMobileClose) onMobileClose();
-  };
-
-  // On mobile, show as a slide-over drawer
   if (isMobile) {
     return (
-      <aside className={`fixed left-0 top-0 h-full bg-sidebar border-r border-sidebar-border z-50 w-64 flex flex-col transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <Scale className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-sidebar-foreground text-sm">LegalCase</span>
-          </div>
-          <button onClick={onMobileClose} className="p-1 rounded hover:bg-accent">
-            <X className="w-5 h-5 text-sidebar-foreground" />
+      <aside className={`fixed left-0 top-0 h-full bg-sidebar z-50 w-64 flex flex-col shadow-2xl transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <div className="flex items-center justify-between border-b border-amber-400/[0.15]">
+          <SidebarLogo />
+          <button onClick={onMobileClose} className="mr-4 p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-white/10 transition-colors">
+            <X className="w-4 h-4" />
           </button>
         </div>
-
-        <nav className="flex-1 overflow-y-auto py-2">
-          {navSections.map(section => (
-            <div key={section.title} className="mb-2">
-              <p className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                {section.title}
-              </p>
-              {section.items.map(item => (
-                <div key={item.label}>
-                  {item.children ? (
-                    <>
-                      <button
-                        onClick={() => toggleExpand(item.label)}
-                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-accent ${
-                          isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
-                        }`}
-                      >
-                        <item.icon className="w-4 h-4 shrink-0" />
-                        <span className="flex-1 text-left">{item.label}</span>
-                        {expandedItems.includes(item.label) ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                      </button>
-                      {expandedItems.includes(item.label) && (
-                        <div className="ml-4">
-                          {item.children.map(child => (
-                            <Link key={child.path} to={child.path} onClick={handleNavClick}
-                              className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-accent ${
-                                isActive(child.path) ? "text-primary font-medium" : "text-sidebar-foreground"
-                              }`}>
-                              <span className="w-1.5 h-1.5 rounded-full bg-current" />{child.label}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <Link to={item.path} onClick={handleNavClick}
-                      className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-accent ${
-                        isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
-                      }`}>
-                      <item.icon className="w-4 h-4 shrink-0" /><span>{item.label}</span>
-                    </Link>
-                  )}
-                </div>
-              ))}
-            </div>
-          ))}
+        <nav className="flex-1 overflow-y-auto py-2 custom-scrollbar">
+          <NavItems isActive={isActive} expandedItems={expandedItems} toggleExpand={toggleExpand} onNavClick={onMobileClose} />
         </nav>
+        <SidebarFooter />
       </aside>
     );
   }
 
   return (
-    <aside className={`fixed left-0 top-0 h-full bg-sidebar border-r border-sidebar-border z-40 transition-all duration-300 ${collapsed ? "w-16" : "w-56"} flex flex-col`}>
-      <div className="flex items-center gap-2 p-4 border-b border-sidebar-border">
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-          <Scale className="w-5 h-5 text-primary-foreground" />
-        </div>
-        {!collapsed && <span className="font-bold text-sidebar-foreground text-sm">LegalCase</span>}
-      </div>
-
-      <nav className="flex-1 overflow-y-auto py-2">
-        {navSections.map(section => (
-          <div key={section.title} className="mb-2">
-            {!collapsed && (
-              <p className="px-4 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                {section.title}
-              </p>
-            )}
-            {section.items.map(item => (
-              <div key={item.label}>
-                {item.children ? (
-                  <>
-                    <button
-                      onClick={() => toggleExpand(item.label)}
-                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-accent ${
-                        isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
-                      }`}
-                    >
-                      <item.icon className="w-4 h-4 shrink-0" />
-                      {!collapsed && (
-                        <>
-                          <span className="flex-1 text-left">{item.label}</span>
-                          {expandedItems.includes(item.label) ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                        </>
-                      )}
-                    </button>
-                    {!collapsed && expandedItems.includes(item.label) && (
-                      <div className="ml-4">
-                        {item.children.map(child => (
-                          <Link key={child.path} to={child.path}
-                            className={`flex items-center gap-2 px-4 py-2 text-sm transition-colors hover:bg-accent ${
-                              isActive(child.path) ? "text-primary font-medium" : "text-sidebar-foreground"
-                            }`}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-current" />{child.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <Link to={item.path}
-                    className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-accent ${
-                      isActive(item.path) ? "bg-accent text-accent-foreground font-medium" : "text-sidebar-foreground"
-                    }`}>
-                    <item.icon className="w-4 h-4 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Link>
-                )}
-              </div>
-            ))}
-          </div>
-        ))}
+    <aside className={`fixed left-0 top-0 h-full bg-sidebar z-40 transition-all duration-300 ease-in-out ${collapsed ? "w-[64px]" : "w-60"} flex flex-col`}>
+      <SidebarLogo collapsed={collapsed} />
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden py-2 custom-scrollbar">
+        <NavItems collapsed={collapsed} isActive={isActive} expandedItems={expandedItems} toggleExpand={toggleExpand} />
       </nav>
+      <SidebarFooter collapsed={collapsed} />
     </aside>
   );
 }
