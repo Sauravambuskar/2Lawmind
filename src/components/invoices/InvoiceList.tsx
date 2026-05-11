@@ -17,15 +17,16 @@ import { exportToCSV } from "@/lib/export";
 import { downloadInvoicePdf } from "@/lib/invoicePdf";
 
 const emptyForm = { invoice_number: "", amount: "", tax: "", client_id: "", case_id: "", due_date: "", notes: "", status: "draft" };
-const invoiceStatuses = ["all", "draft", "sent", "paid", "overdue", "cancelled"];
+const invoiceStatuses = ["all", "draft", "sent", "partial", "paid", "overdue", "cancelled"];
 
 interface Props {
   invoices: any[];
   clients: any[];
   cases: any[];
+  payments: any[];
 }
 
-export function InvoiceList({ invoices, clients, cases }: Props) {
+export function InvoiceList({ invoices, clients, cases, payments }: Props) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -75,7 +76,7 @@ export function InvoiceList({ invoices, clients, cases }: Props) {
     .filter(inv => inv.invoice_number.toLowerCase().includes(search.toLowerCase()) || ((inv as any).clients?.name || "").toLowerCase().includes(search.toLowerCase()))
     .filter(inv => statusFilter === "all" || inv.status === statusFilter);
   
-  const statusColor = (s: string) => s === "paid" ? "default" : s === "sent" ? "secondary" : s === "overdue" ? "destructive" : "outline";
+  const statusColor = (s: string) => s === "paid" ? "default" : s === "sent" ? "secondary" : s === "partial" ? "outline" : s === "overdue" ? "destructive" : "outline";
   const { paginatedItems, currentPage, totalPages, totalItems, startIndex, nextPage, prevPage, goToPage } = usePagination(filtered);
 
   return (
@@ -132,7 +133,7 @@ export function InvoiceList({ invoices, clients, cases }: Props) {
                   <Label>Status</Label>
                   <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{["draft", "sent", "paid", "overdue", "cancelled"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
+                    <SelectContent>{["draft", "sent", "partial", "paid", "overdue", "cancelled"].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="grid gap-2"><Label>Notes</Label><Input value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} /></div>

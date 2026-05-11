@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { AITextarea } from "@/components/AITextarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -188,7 +188,7 @@ export default function EvidencePage() {
                   <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Evidence Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="bg-muted/50" /></div>
                   <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Type Classification</Label><Input value={form.evidence_type} onChange={e => setForm(p => ({ ...p, evidence_type: e.target.value }))} placeholder="e.g. Photo, Digital" className="bg-muted/50" /></div>
                 </div>
-                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Detailed Description</Label><Textarea rows={3} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} className="bg-muted/50" /></div>
+                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Detailed Description</Label><AITextarea rows={3} value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} className="bg-muted/50" context="Legal evidence description" /></div>
                 <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Secure File Upload</Label><FileUpload value={form.file_url} onChange={url => setForm(p => ({ ...p, file_url: url }))} folder="evidence" /></div>
               </div>
               <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.title || saveMutation.isPending} className="w-full bg-rose-600 hover:bg-rose-700 text-white">

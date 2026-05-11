@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Search, Shield, Users, UserCheck, Scale, UserCog, ChevronDown } from "lucide-react";
+import { Search, Shield, Users, UserCheck, Scale, UserCog, ChevronDown, Pencil, KeyRound, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createClient } from "@supabase/supabase-js";
+import { EditUserModal, ResetPasswordModal, DeleteUserModal } from "@/components/UserActions";
 
 const ROLES: UserRole[] = ['super_admin', 'admin', 'agent', 'lawyer'];
 const FILTER_TABS = ['all', ...ROLES] as const;
@@ -142,6 +143,12 @@ export default function UsersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<typeof FILTER_TABS[number]>('all');
+
+  // Super admin modal states
+  const [editMember, setEditMember] = useState<UserProfile | null>(null);
+  const [resetMember, setResetMember] = useState<UserProfile | null>(null);
+  const [deleteMember, setDeleteMember] = useState<UserProfile | null>(null);
+  const refreshUsers = () => queryClient.invalidateQueries({ queryKey: ["users-profiles"] });
 
   const { data: users = [], isLoading } = useQuery({
     queryKey: ["users-profiles"],
@@ -391,6 +398,19 @@ export default function UsersPage() {
                             </button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-52">
+                            {/* Super Admin: Edit & Reset */}
+                            {isSuperAdmin && (
+                              <>
+                                <DropdownMenuLabel className="text-[11px] text-muted-foreground">User Actions</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => setEditMember(member)} className="text-[12px] gap-2 cursor-pointer">
+                                  <Pencil className="w-3.5 h-3.5" /> Edit Profile
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => setResetMember(member)} className="text-[12px] gap-2 cursor-pointer">
+                                  <KeyRound className="w-3.5 h-3.5" /> Reset Password
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                              </>
+                            )}
                             <DropdownMenuLabel className="text-[11px] text-muted-foreground">Assign Role</DropdownMenuLabel>
                             {ROLES.filter(r => canAssignRole(r)).map(r => (
                               <DropdownMenuItem
@@ -421,6 +441,15 @@ export default function UsersPage() {
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 mr-2 shrink-0" />
                               Set Inactive
                             </DropdownMenuItem>
+                            {/* Super Admin: Deactivate */}
+                            {isSuperAdmin && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onClick={() => setDeleteMember(member)} className="text-[12px] gap-2 cursor-pointer text-rose-600 focus:text-rose-600">
+                                  <Trash2 className="w-3.5 h-3.5" /> Deactivate User
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       ) : (
@@ -464,6 +493,31 @@ export default function UsersPage() {
           </p>
         </div>
       </div>
+
+      {/* Super Admin Modals */}
+      {editMember && (
+        <EditUserModal
+          member={editMember}
+          open={!!editMember}
+          onOpenChange={(v) => { if (!v) setEditMember(null); }}
+          onSuccess={refreshUsers}
+        />
+      )}
+      {resetMember && (
+        <ResetPasswordModal
+          member={resetMember}
+          open={!!resetMember}
+          onOpenChange={(v) => { if (!v) setResetMember(null); }}
+        />
+      )}
+      {deleteMember && (
+        <DeleteUserModal
+          member={deleteMember}
+          open={!!deleteMember}
+          onOpenChange={(v) => { if (!v) setDeleteMember(null); }}
+          onSuccess={refreshUsers}
+        />
+      )}
     </div>
   );
 }

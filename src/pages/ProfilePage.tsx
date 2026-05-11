@@ -6,13 +6,16 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { User, Lock, Mail } from "lucide-react";
-
+import { User, Lock, Mail, Phone } from "lucide-react";
+import { format } from "date-fns";
+import { useAuth } from "@/hooks/useAuth";
 export default function ProfilePage() {
   const { user } = useAuth();
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [role, setRole] = useState("");
+  const [createdAt, setCreatedAt] = useState("");
   const [loading, setLoading] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,15 +23,20 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("full_name").eq("user_id", user.id).single().then(({ data }) => {
-      if (data) setFullName(data.full_name || "");
+    supabase.from("profiles").select("full_name, phone, role, created_at").eq("user_id", user.id).single().then(({ data }) => {
+      if (data) {
+        setFullName(data.full_name || "");
+        setPhone(data.phone || "");
+        setRole(data.role || "");
+        setCreatedAt(data.created_at || "");
+      }
     });
   }, [user]);
 
   const handleUpdateProfile = async () => {
     if (!user) return;
     setLoading(true);
-    const { error } = await supabase.from("profiles").update({ full_name: fullName }).eq("user_id", user.id);
+    const { error } = await supabase.from("profiles").update({ full_name: fullName, phone }).eq("user_id", user.id);
     if (error) toast.error(error.message);
     else toast.success("Profile updated");
     setLoading(false);
@@ -64,11 +72,19 @@ export default function ProfilePage() {
               <div>
                 <p className="font-medium text-foreground">{fullName || "No name set"}</p>
                 <p className="text-sm text-muted-foreground flex items-center gap-1"><Mail className="w-3 h-3" />{user?.email}</p>
+                <div className="flex gap-2 mt-2">
+                  {role && <span className="text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary px-2 py-0.5 rounded border border-primary/20">{role.replace("_", " ")}</span>}
+                  {createdAt && <span className="text-[10px] text-muted-foreground font-medium bg-muted px-2 py-0.5 rounded border border-border">Joined {format(new Date(createdAt), "MMM yyyy")}</span>}
+                </div>
               </div>
             </div>
             <div className="grid gap-2">
               <Label>Full Name</Label>
               <Input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" />
+            </div>
+            <div className="grid gap-2">
+              <Label>Phone Number</Label>
+              <Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 XXXXX XXXXX" />
             </div>
             <div className="grid gap-2">
               <Label>Email</Label>

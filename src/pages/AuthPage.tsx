@@ -85,7 +85,7 @@ export default function AuthPage() {
             <div className="w-12 h-12 rounded-xl bg-primary-foreground/20 backdrop-blur-sm flex items-center justify-center">
               <Scale className="w-7 h-7" />
             </div>
-            <span className="text-2xl font-bold tracking-tight">LegalCase</span>
+            <span className="text-2xl font-bold tracking-tight">Lawmind</span>
           </div>
           <h1 className="text-4xl font-bold leading-tight mb-4">
             Manage your legal practice with confidence
@@ -111,7 +111,7 @@ export default function AuthPage() {
             <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
               <Scale className="w-5 h-5 text-primary-foreground" />
             </div>
-            <span className="text-xl font-bold text-foreground">LegalCase</span>
+            <span className="text-xl font-bold text-foreground">Lawmind</span>
           </div>
 
           <Card className="border-0 shadow-none bg-transparent">
@@ -143,7 +143,7 @@ export default function AuthPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="password" className="text-foreground text-sm font-medium">Password</Label>
-                      {mode === "login" && (
+                      {(mode === "login" || mode === "signup") && (
                         <button type="button" onClick={() => setMode("forgot")} className="text-xs text-primary hover:underline">
                           Forgot password?
                         </button>
@@ -173,17 +173,29 @@ export default function AuthPage() {
 
               <div className="mt-6 text-center space-y-2">
                 {mode === "forgot" ? (
-                  <button onClick={() => setMode("login")} className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                    Back to <span className="font-medium text-primary">Sign in</span>
-                  </button>
+                  <div className="flex flex-col gap-2">
+                    <button onClick={() => setMode("login")} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                      Back to <span className="font-medium text-primary">Sign in</span>
+                    </button>
+                    <button onClick={() => setMode("signup")} className="text-xs text-muted-foreground hover:text-primary transition-colors">
+                      Need an account? <span className="font-medium text-primary">Sign up</span>
+                    </button>
+                  </div>
                 ) : (
-                  <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                    {mode === "login" ? (
-                      <>Don't have an account? <span className="font-medium text-primary">Sign up</span></>
-                    ) : (
-                      <>Already have an account? <span className="font-medium text-primary">Sign in</span></>
+                  <div className="flex flex-col gap-2">
+                    <button onClick={() => setMode(mode === "login" ? "signup" : "login")} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                      {mode === "login" ? (
+                        <>Don't have an account? <span className="font-medium text-primary">Sign up</span></>
+                      ) : (
+                        <>Already have an account? <span className="font-medium text-primary">Sign in</span></>
+                      )}
+                    </button>
+                    {mode === "signup" && (
+                      <button onClick={() => setMode("forgot")} className="text-xs text-muted-foreground hover:text-primary transition-colors">
+                        Forgot password?
+                      </button>
                     )}
-                  </button>
+                  </div>
                 )}
               </div>
             </CardContent>

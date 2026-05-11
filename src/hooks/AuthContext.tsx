@@ -23,7 +23,7 @@ export const AuthContext = createContext<AuthContextType>({
   refreshProfile: async () => {},
 });
 
-function buildProfile(data: any): UserProfile {
+function buildProfile(data: Record<string, unknown>): UserProfile {
   return {
     id: data.id,
     user_id: data.user_id,

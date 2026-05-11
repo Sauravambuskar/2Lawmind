@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, Download, CalendarDays, Filter, Clock } from "lucide-react";
-import { format } from "date-fns";
+import { Plus, Search, Pencil, Download, CalendarDays, Filter, Clock, LayoutList, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import { TablePagination } from "@/components/TablePagination";
 import { DeleteConfirm } from "@/components/DeleteConfirm";
 import { exportToCSV } from "@/lib/export";
 import { PageLoader } from "@/components/PageLoader";
-import { Textarea } from "@/components/ui/textarea";
+import { AITextarea } from "@/components/AITextarea";
 
 const emptyForm = { case_id: "", hearing_date: "", court_name: "", judge_name: "", purpose: "", notes: "", status: "scheduled" };
 const hearingStatuses = ["all", "scheduled", "completed", "postponed", "cancelled"];
@@ -37,6 +37,8 @@ export default function HearingsPage() {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [view, setView] = useState<"list" | "calendar">("calendar");
+  const [currentMonth, setCurrentMonth] = useState(startOfMonth(new Date()));
 
   const { data: hearings = [], isLoading } = useQuery({
     queryKey: ["hearings"],
@@ -114,6 +116,14 @@ export default function HearingsPage() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <PageHeader title="Hearing Schedule" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Hearings" }]} />
         <div className="flex gap-2 w-full sm:w-auto">
+          <div className="flex bg-muted/50 p-1 rounded-md border border-border">
+            <button onClick={() => setView("list")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${view === "list" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+              <LayoutList className="w-4 h-4" /> List
+            </button>
+            <button onClick={() => setView("calendar")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors ${view === "calendar" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+              <CalendarIcon className="w-4 h-4" /> Calendar
+            </button>
+          </div>
           <Button variant="outline" onClick={() => exportToCSV(filtered.map(h => ({ case: (h as any).cases?.case_number || "", date: h.hearing_date, court: h.court_name || "", judge: h.judge_name || "", purpose: h.purpose || "", status: h.status })), "hearings")} className="bg-background">
             <Download className="w-4 h-4 mr-2" /> Export
           </Button>
@@ -149,7 +159,7 @@ export default function HearingsPage() {
                   <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Judge Name</Label><Input value={form.judge_name} onChange={e => setForm(p => ({ ...p, judge_name: e.target.value }))} className="bg-muted/50" /></div>
                 </div>
                 <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Purpose</Label><Input value={form.purpose} onChange={e => setForm(p => ({ ...p, purpose: e.target.value }))} className="bg-muted/50" /></div>
-                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Notes</Label><Textarea rows={3} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-muted/50" /></div>
+                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Notes</Label><AITextarea rows={3} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} className="bg-muted/50" context="Court hearing notes" /></div>
               </div>
               <Button onClick={() => saveMutation.mutate()} disabled={!form.case_id || !form.hearing_date || saveMutation.isPending} className="w-full">
                 {saveMutation.isPending ? "Saving..." : editId ? "Update Details" : "Schedule Hearing"}
@@ -159,9 +169,10 @@ export default function HearingsPage() {
         </div>
       </div>
 
-      <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden">
-        {/* Toolbar */}
-        <div className="p-4 border-b border-border bg-muted/10 flex flex-col sm:flex-row justify-between items-center gap-4">
+      {view === "list" ? (
+        <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-300">
+          {/* Toolbar */}
+          <div className="p-4 border-b border-border bg-muted/10 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="relative w-full sm:w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input placeholder="Search hearings or cases..." className="pl-9 bg-background" value={search} onChange={e => setSearch(e.target.value)} />
@@ -254,6 +265,95 @@ export default function HearingsPage() {
             <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} startIndex={startIndex} pageSize={10} onPrev={prevPage} onNext={nextPage} onGoTo={goToPage} />
           </div>
         )}
+      </div>
+      ) : (
+        <HearingCalendar 
+          currentMonth={currentMonth} 
+          setCurrentMonth={setCurrentMonth} 
+          hearings={filtered} 
+          onEdit={openEdit} 
+        />
+      )}
+    </div>
+  );
+}
+
+function HearingCalendar({ currentMonth, setCurrentMonth, hearings, onEdit }: { currentMonth: Date; setCurrentMonth: (d: Date) => void; hearings: any[]; onEdit: (h: any) => void }) {
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(monthStart);
+  const startDate = startOfWeek(monthStart);
+  const endDate = endOfWeek(monthEnd);
+  const dateFormat = "d";
+  const days = eachDayOfInterval({ start: startDate, end: endDate });
+
+  const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
+  const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
+  const goToToday = () => setCurrentMonth(startOfMonth(new Date()));
+
+  return (
+    <div className="bg-card border border-border shadow-sm rounded-xl overflow-hidden animate-in slide-in-from-bottom-2 fade-in duration-300">
+      <div className="p-4 border-b border-border bg-muted/10 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <h2 className="text-xl font-bold text-foreground w-40">{format(currentMonth, "MMMM yyyy")}</h2>
+          <div className="flex items-center gap-1 bg-background rounded-md border border-input p-0.5">
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-sm" onClick={prevMonth}><ChevronLeft className="w-4 h-4" /></Button>
+            <Button variant="ghost" size="sm" className="h-7 px-3 rounded-sm text-xs font-semibold" onClick={goToToday}>Today</Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-sm" onClick={nextMonth}><ChevronRight className="w-4 h-4" /></Button>
+          </div>
+        </div>
+        <div className="flex gap-3 text-xs font-medium">
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Scheduled</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Completed</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Postponed</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Cancelled</span>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-7 border-b border-border bg-muted/30">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => (
+          <div key={day} className="py-2 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider border-r border-border last:border-r-0">
+            {day}
+          </div>
+        ))}
+      </div>
+      
+      <div className="grid grid-cols-7 auto-rows-fr">
+        {days.map((day, i) => {
+          const dayHearings = hearings.filter(h => isSameDay(new Date(h.hearing_date), day));
+          const isCurrentMonth = isSameMonth(day, monthStart);
+          const isTodayDate = isToday(day);
+
+          return (
+            <div key={day.toString()} className={`min-h-[120px] p-2 border-r border-b border-border last:border-r-0 ${!isCurrentMonth ? "bg-muted/10 opacity-50" : "bg-card"} ${isTodayDate ? "bg-primary/[0.02]" : ""}`}>
+              <div className="flex justify-between items-start mb-1.5">
+                <span className={`text-sm font-semibold flex items-center justify-center w-7 h-7 rounded-full ${isTodayDate ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                  {format(day, dateFormat)}
+                </span>
+                {dayHearings.length > 0 && (
+                  <span className="text-[10px] font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                    {dayHearings.length}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-1 mt-2">
+                {dayHearings.map(h => {
+                  const sConf = statusConfig[h.status] || statusConfig["scheduled"];
+                  return (
+                    <div 
+                      key={h.id} 
+                      onClick={() => onEdit(h)}
+                      className={`text-[10px] p-1.5 rounded cursor-pointer border hover:shadow-sm transition-all truncate group ${sConf.bg} ${sConf.text} ${sConf.border}`}
+                      title={`${h.purpose || "Hearing"} - ${format(new Date(h.hearing_date), "h:mm a")}`}
+                    >
+                      <span className="font-bold mr-1">{format(new Date(h.hearing_date), "h:mm")}</span>
+                      <span className="group-hover:underline">{h.purpose || "Hearing"}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -42,6 +42,15 @@ export default function InvoicesPage() {
     },
   });
 
+  const { data: payments = [] } = useQuery({
+    queryKey: ["payments"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("payments").select("*, invoices(invoice_number, total, clients(name))").order("payment_date", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
   const showLoader = useMinLoader(isLoading);
   if (showLoader) return <PageLoader />;
 
@@ -59,15 +68,15 @@ export default function InvoicesPage() {
         </TabsList>
 
         <TabsContent value="overview">
-          <InvoiceOverview invoices={invoices} expenses={expenses} />
+          <InvoiceOverview invoices={invoices} expenses={expenses} payments={payments} />
         </TabsContent>
 
         <TabsContent value="invoices">
-          <InvoiceList invoices={invoices} clients={clients} cases={cases} />
+          <InvoiceList invoices={invoices} clients={clients} cases={cases} payments={payments} />
         </TabsContent>
 
         <TabsContent value="payments">
-          <PaymentsList invoices={invoices} />
+          <PaymentsList invoices={invoices} payments={payments} />
         </TabsContent>
 
         <TabsContent value="overdues">

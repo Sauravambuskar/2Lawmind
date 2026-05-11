@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMinLoader } from "@/hooks/useMinLoader";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Pencil, FileText, Download, Files } from "lucide-react";
+import { Plus, Search, Pencil, FileText, Download, Files, Eye, X, ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,94 @@ import { FileUpload } from "@/components/FileUpload";
 import { PageLoader } from "@/components/PageLoader";
 import { exportToCSV } from "@/lib/export";
 
+type DocumentRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  document_type: string | null;
+  file_url: string | null;
+  case_id: string | null;
+  created_at: string;
+  cases?: { title: string; case_number: string } | null;
+};
+
 const emptyForm = { title: "", description: "", document_type: "", file_url: "", case_id: "" };
+
+function getFileType(url: string): "pdf" | "image" | "other" {
+  const lower = url.toLowerCase().split("?")[0];
+  if (lower.endsWith(".pdf")) return "pdf";
+  if (/\.(png|jpe?g|gif|webp|svg|bmp)$/.test(lower)) return "image";
+  return "other";
+}
+
+// ── Document Preview Dialog ───────────────────────────────────────────────
+function DocumentPreview({ doc, onClose }: { doc: DocumentRow; onClose: () => void }) {
+  const fileType = doc.file_url ? getFileType(doc.file_url) : "other";
+
+  return (
+    <Dialog open onOpenChange={v => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-4xl h-[85vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="px-5 py-4 border-b border-border flex-shrink-0">
+          <div className="flex items-center justify-between">
+            <div>
+              <DialogTitle className="text-base font-bold">{doc.title}</DialogTitle>
+              {doc.description && <p className="text-xs text-muted-foreground mt-0.5">{doc.description}</p>}
+            </div>
+            <div className="flex items-center gap-2">
+              {doc.file_url && (
+                <a href={doc.file_url} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" size="sm">
+                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> Open in Tab
+                  </Button>
+                </a>
+              )}
+              <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8">
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-hidden bg-muted/30">
+          {!doc.file_url ? (
+            <div className="h-full flex items-center justify-center text-muted-foreground">
+              <div className="text-center">
+                <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                <p className="text-sm font-medium">No file attached to this document</p>
+              </div>
+            </div>
+          ) : fileType === "pdf" ? (
+            <iframe
+              src={doc.file_url}
+              title={doc.title}
+              className="w-full h-full border-0"
+            />
+          ) : fileType === "image" ? (
+            <div className="h-full flex items-center justify-center p-4">
+              <img
+                src={doc.file_url}
+                alt={doc.title}
+                className="max-w-full max-h-full object-contain rounded-lg shadow-md"
+              />
+            </div>
+          ) : (
+            <div className="h-full flex items-center justify-center text-muted-foreground">
+              <div className="text-center">
+                <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                <p className="text-sm font-medium">Preview not available for this file type</p>
+                <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block">
+                  <Button variant="outline" size="sm" className="mt-3">
+                    <Download className="w-3.5 h-3.5 mr-1.5" /> Download File
+                  </Button>
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function DocumentsPage() {
   const { user } = useAuth();
@@ -27,18 +114,27 @@ export default function DocumentsPage() {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [previewDoc, setPreviewDoc] = useState<DocumentRow | null>(null);
 
   const { data: documents = [], isLoading } = useQuery({
     queryKey: ["documents"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("documents").select("*, cases(title, case_number)").order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("documents")
+        .select("*, cases(title, case_number)")
+        .order("created_at", { ascending: false });
       if (error) throw error;
-      return data;
+      return data as DocumentRow[];
     },
   });
 
-  const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
-
+  const { data: cases = [] } = useQuery({
+    queryKey: ["cases"],
+    queryFn: async () => {
+      const { data } = await supabase.from("cases").select("id, title, case_number");
+      return data || [];
+    },
+  });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -56,12 +152,18 @@ export default function DocumentsPage() {
       closeDialog();
       toast.success(editId ? "Document updated successfully" : "Document added successfully");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("documents").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["documents"] }); toast.success("Document deleted"); },
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("documents").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
+      toast.success("Document deleted");
+    },
   });
 
   const filtered = documents.filter(d => (d.title || "").toLowerCase().includes(search.toLowerCase()));
@@ -70,14 +172,35 @@ export default function DocumentsPage() {
   if (showLoader) return <PageLoader />;
 
   const closeDialog = () => { setOpen(false); setEditId(null); setForm(emptyForm); };
-  const openEdit = (d: any) => { setEditId(d.id); setForm({ title: d.title, description: d.description || "", document_type: d.document_type || "", file_url: d.file_url || "", case_id: d.case_id || "" }); setOpen(true); };
+  const openEdit = (d: DocumentRow) => {
+    setEditId(d.id);
+    setForm({ title: d.title, description: d.description || "", document_type: d.document_type || "", file_url: d.file_url || "", case_id: d.case_id || "" });
+    setOpen(true);
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
+      {/* Document preview overlay */}
+      {previewDoc && <DocumentPreview doc={previewDoc} onClose={() => setPreviewDoc(null)} />}
+
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <PageHeader title="Document Center" breadcrumbs={[{ label: "Dashboard", path: "/" }, { label: "Documents" }]} />
         <div className="flex gap-2 w-full sm:w-auto">
-          <Button variant="outline" onClick={() => exportToCSV(filtered.map(d => ({ title: d.title, type: d.document_type || "", case: (d as any).cases?.case_number || "", date: new Date(d.created_at).toLocaleDateString() })), "documents")} className="bg-background">
+          <Button
+            variant="outline"
+            onClick={() =>
+              exportToCSV(
+                filtered.map(d => ({
+                  title: d.title,
+                  type: d.document_type || "",
+                  case: d.cases?.case_number || "",
+                  date: new Date(d.created_at).toLocaleDateString(),
+                })),
+                "documents",
+              )
+            }
+            className="bg-background"
+          >
             <Download className="w-4 h-4 mr-2" /> Export
           </Button>
           <Dialog open={open} onOpenChange={v => { if (!v) closeDialog(); else setOpen(true); }}>
@@ -122,7 +245,7 @@ export default function DocumentsPage() {
             <Input placeholder="Search documents by title..." className="pl-9 bg-background" value={search} onChange={e => setSearch(e.target.value)} />
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium px-2">
-            Showing <span className="text-foreground">{paginatedItems.length}</span> of <span className="text-foreground">{totalItems}</span> documents
+            Showing <span className="text-foreground mx-1">{paginatedItems.length}</span> of <span className="text-foreground mx-1">{totalItems}</span> documents
           </div>
         </div>
 
@@ -169,7 +292,7 @@ export default function DocumentsPage() {
                   <td className="py-4 px-5">
                     {d.case_id ? (
                       <span className="font-mono font-medium text-foreground bg-muted/50 px-2 py-0.5 rounded text-xs border border-border/50">
-                        {(d as any).cases?.case_number || "Unknown Case"}
+                        {d.cases?.case_number || "Unknown Case"}
                       </span>
                     ) : (
                       <span className="text-muted-foreground italic text-xs">Unlinked</span>
@@ -185,6 +308,17 @@ export default function DocumentsPage() {
                   </td>
                   <td className="py-4 px-5 text-right">
                     <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      {d.file_url && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 hover:bg-blue-500/10 hover:text-blue-500 transition-colors"
+                          title="Preview Document"
+                          onClick={() => setPreviewDoc(d)}
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      )}
                       {d.file_url && (
                         <a href={d.file_url} target="_blank" rel="noopener noreferrer">
                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-blue-500/10 hover:text-blue-500 transition-colors" title="Download Document">
@@ -203,7 +337,7 @@ export default function DocumentsPage() {
             </tbody>
           </table>
         </div>
-        
+
         {/* Pagination Footer */}
         {paginatedItems.length > 0 && (
           <div className="border-t border-border p-4 bg-muted/10">

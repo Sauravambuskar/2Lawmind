@@ -39,6 +39,14 @@ export default function ExpensesPage() {
 
   const { data: cases = [] } = useQuery({ queryKey: ["cases"], queryFn: async () => { const { data } = await supabase.from("cases").select("id, title, case_number"); return data || []; } });
 
+  const { data: expenseTypes = [] } = useQuery({
+    queryKey: ["expense_types"],
+    queryFn: async () => {
+      const { data } = await supabase.from("expense_types").select("id, name").order("name");
+      return data || [];
+    },
+  });
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const payload = {
@@ -106,7 +114,19 @@ export default function ExpensesPage() {
                   <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Date</Label><Input type="date" value={form.expense_date} onChange={e => setForm(p => ({ ...p, expense_date: e.target.value }))} className="bg-muted/50" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Category</Label><Input value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))} placeholder="e.g. Travel, Filing" className="bg-muted/50" /></div>
+                  <div className="grid gap-2">
+                    <Label className="font-semibold text-muted-foreground">Category</Label>
+                    {expenseTypes.length > 0 ? (
+                      <Select value={form.category} onValueChange={v => setForm(p => ({ ...p, category: v }))}>
+                        <SelectTrigger className="bg-muted/50"><SelectValue placeholder="Select category" /></SelectTrigger>
+                        <SelectContent>
+                          {expenseTypes.map(et => <SelectItem key={et.id} value={et.name}>{et.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))} placeholder="e.g. Travel, Filing" className="bg-muted/50" />
+                    )}
+                  </div>
                   <div className="grid gap-2">
                     <Label className="font-semibold text-muted-foreground">Case</Label>
                     <Select value={form.case_id} onValueChange={v => setForm(p => ({ ...p, case_id: v }))}>
@@ -132,7 +152,7 @@ export default function ExpensesPage() {
           </div>
           <div>
             <p className="text-sm font-medium text-muted-foreground">Total Expenses</p>
-            <p className="text-2xl font-bold text-foreground">${totalExpenses.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            <p className="text-2xl font-bold text-foreground">₹{totalExpenses.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           </div>
         </div>
         <div className="bg-card border border-border shadow-sm rounded-xl p-5 flex items-center gap-4">
@@ -150,7 +170,7 @@ export default function ExpensesPage() {
           </div>
           <div>
             <p className="text-sm font-medium text-muted-foreground">Average Expense</p>
-            <p className="text-2xl font-bold text-foreground">${filtered.length ? (totalExpenses / filtered.length).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"}</p>
+            <p className="text-2xl font-bold text-foreground">₹{filtered.length ? (totalExpenses / filtered.length).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"}</p>
           </div>
         </div>
       </div>
@@ -213,7 +233,7 @@ export default function ExpensesPage() {
                     )}
                   </td>
                   <td className="py-4 px-5 text-right">
-                    <span className="font-bold text-foreground">${Number(e.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span className="font-bold text-foreground">₹{Number(e.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </td>
                   <td className="py-4 px-5 text-muted-foreground font-medium">
                     {e.expense_date ? new Date(e.expense_date).toLocaleDateString() : "—"}

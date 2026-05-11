@@ -9,9 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   User, Phone, Mail, MapPin, Briefcase, Gavel, FileText, Receipt,
-  StickyNote, Scale, Calendar, ArrowLeft, IndianRupee
+  StickyNote, Scale, Calendar, ArrowLeft, IndianRupee, MessageSquare
 } from "lucide-react";
 import { format } from "date-fns";
+import { CommunicationLogList } from "@/components/communications/CommunicationLogList";
 
 function InfoCard({ icon: Icon, label, value }: { icon: any; label: string; value?: string | null }) {
   return (
@@ -189,6 +190,7 @@ export default function ClientDetailPage() {
             <TabsTrigger value="hearings"><Gavel className="w-3.5 h-3.5 mr-1.5" />Hearings ({hearings.length})</TabsTrigger>
             <TabsTrigger value="invoices"><Receipt className="w-3.5 h-3.5 mr-1.5" />Invoices ({invoices.length})</TabsTrigger>
             <TabsTrigger value="advice"><Scale className="w-3.5 h-3.5 mr-1.5" />Advice ({advice.length})</TabsTrigger>
+            <TabsTrigger value="comms"><MessageSquare className="w-3.5 h-3.5 mr-1.5" />Comms</TabsTrigger>
             <TabsTrigger value="notes"><StickyNote className="w-3.5 h-3.5 mr-1.5" />Notes ({notes.length})</TabsTrigger>
             <TabsTrigger value="documents"><FileText className="w-3.5 h-3.5 mr-1.5" />Documents ({documents.length})</TabsTrigger>
           </TabsList>
@@ -348,6 +350,11 @@ export default function ClientDetailPage() {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          {/* Comms Tab */}
+          <TabsContent value="comms">
+            <CommunicationLogList clientId={id} />
           </TabsContent>
 
           {/* Notes Tab */}

@@ -6,7 +6,8 @@ import {
   Home, Users, UserCheck, MessageSquare,
   Calendar, FileText, Receipt, File, DollarSign,
   ChevronDown, ChevronRight, Scale, Phone, StickyNote,
-  Settings, BarChart3, User, X, BriefcaseBusiness
+  Settings2, BarChart3, User, X, BriefcaseBusiness, Bot,
+  ListTodo, Sunrise,
 } from "lucide-react";
 
 const navSections = [
@@ -14,6 +15,7 @@ const navSections = [
     title: "Home",
     items: [
       { label: "Dashboard", icon: Home, path: "/" },
+      { label: "Today's Diary", icon: Sunrise, path: "/today" },
       {
         label: "Staff Management", icon: Users, path: "/staff",
         children: [{ label: "Users", path: "/staff/users" }],
@@ -34,17 +36,22 @@ const navSections = [
       { label: "Expenses", icon: DollarSign, path: "/expenses" },
       { label: "Contacts", icon: Phone, path: "/contacts" },
       { label: "Notes", icon: StickyNote, path: "/notes" },
+      { label: "Tasks", icon: ListTodo, path: "/tasks" },
+      { label: "AI Agent", icon: Bot, path: "/ai-agent" },
     ],
   },
   {
     title: "Administration",
     items: [
       {
-        label: "Master Setup", icon: Settings, path: "/setup",
+        label: "Master Setup", icon: Settings2, path: "/setup",
         children: [
-          { label: "Matter", path: "/setup/matters" },
-          { label: "Tag", path: "/setup/tags" },
-          { label: "Expense Type", path: "/setup/expense-types" },
+          { label: "Matters", path: "/setup/matters" },
+          { label: "Tags", path: "/setup/tags" },
+          { label: "Expense Types", path: "/setup/expense-types" },
+          { label: "Templates", path: "/setup/templates" },
+          { label: "Audit Logs", path: "/setup/logs" },
+          { label: "AI Settings", path: "/setup/ai-settings" },
         ],
       },
       { label: "Reports", icon: BarChart3, path: "/setup/reports" },

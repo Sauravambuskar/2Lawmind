@@ -1,11 +1,16 @@
 import { useState, useEffect } from "react";
 
-export function useMinLoader(isLoading: boolean, minDuration = 2000) {
-  const [showLoader, setShowLoader] = useState(true);
+export function useMinLoader(isLoading: boolean, minDuration = 0) {
+  const [showLoader, setShowLoader] = useState(isLoading);
 
   useEffect(() => {
     if (isLoading) {
       setShowLoader(true);
+      return;
+    }
+
+    if (minDuration <= 0) {
+      setShowLoader(false);
       return;
     }
 

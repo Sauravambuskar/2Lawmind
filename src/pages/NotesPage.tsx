@@ -5,7 +5,7 @@ import { Plus, Search, Pencil, StickyNote } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { AITextarea } from "@/components/AITextarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -83,7 +83,7 @@ export default function NotesPage() {
               <DialogHeader><DialogTitle className="text-xl font-bold">{editId ? "Edit Note" : "Create New Note"}</DialogTitle></DialogHeader>
               <div className="grid gap-4 py-4 px-1 custom-scrollbar">
                 <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} className="bg-muted/50" /></div>
-                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Content</Label><Textarea rows={6} value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} className="bg-muted/50 resize-y" /></div>
+                <div className="grid gap-2"><Label className="font-semibold text-muted-foreground">Content</Label><AITextarea rows={6} value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} className="bg-muted/50 resize-y" context="Legal case note content" /></div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
                     <Label className="font-semibold text-muted-foreground">Case Link</Label>

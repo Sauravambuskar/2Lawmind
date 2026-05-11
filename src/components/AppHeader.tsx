@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { NotificationBell } from "@/components/NotificationBell";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import aiBotIcon from "@/assets/ai-bot.png";
 import { format } from "date-fns";
@@ -36,16 +37,23 @@ export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) 
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <button className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 ml-1 rounded-md
+            <button
+              onClick={() => navigate("/ai-agent")}
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 ml-1 rounded-md
               bg-amber-50 border border-amber-200/60 hover:border-amber-300 transition-colors duration-150
-              dark:bg-amber-400/8 dark:border-amber-400/20 dark:hover:border-amber-400/35">
-              <img src={aiBotIcon} alt="AI" className="w-3.5 h-3.5 object-contain" />
-              <span className="text-[11px] font-medium text-amber-700 hidden md:inline tracking-wide dark:text-amber-400">
+              dark:bg-amber-400/8 dark:border-amber-400/20 dark:hover:border-amber-400/35
+              hover:shadow-md hover:shadow-amber-400/10 active:scale-[0.97]">
+              <img src={aiBotIcon} alt="AI" className="w-4 h-4 object-contain" />
+              <span className="text-[11px] font-semibold text-amber-700 hidden md:inline tracking-wide dark:text-amber-400">
                 Ask AI
+              </span>
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
               </span>
             </button>
           </TooltipTrigger>
-          <TooltipContent side="bottom"><p>AI Assistant — Coming Soon</p></TooltipContent>
+          <TooltipContent side="bottom"><p>Open LawMind AI Agent</p></TooltipContent>
         </Tooltip>
       </div>
 
@@ -73,6 +81,8 @@ export function AppHeader({ onToggleSidebar }: { onToggleSidebar: () => void }) 
           className="w-8 h-8 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-[12px] font-semibold text-primary hover:bg-primary/15 transition-colors shrink-0">
           {initials}
         </button>
+
+        <NotificationBell />
 
         <ThemeToggle />
 
